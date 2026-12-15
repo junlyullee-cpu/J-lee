@@ -1816,10 +1816,12 @@
 
           const rawOnsens = ONSEN_BY_RESORT[r.id] || [];
           const enrichedOnsens = rawOnsens.map((onsen) => {
+            const fromUser = calcDriveFromCoords(userLoc.lat, userLoc.lon, onsen.lat, onsen.lon, false);
             const fromResort = calcDriveFromCoords(r.lat, r.lon, onsen.lat, onsen.lon, false);
             return {
               ...onsen,
               telHref: buildTelHref(onsen.phone, false),
+              userDrive: fromUser,
               resortDrive: fromResort
             };
           });
@@ -2228,7 +2230,7 @@
               </div>
             )}
 
-            {/* 일본 스키장 전용: 스키 후 추천 근처 온천 (입욕료 · 당일 운영시간 · 원터치 전화 연결 · 스키장 기준 거리/소요시간) */}
+            {/* 일본 스키장 전용: 스키 후 추천 근처 온천 (입욕료 · 당일 운영시간 · 원터치 전화 연결 · 내 현위치 기준 거리/소요시간) */}
             {!isDomestic && resort.nearbyOnsens && resort.nearbyOnsens.length > 0 && (
               <div className="bg-slate-950/75 rounded-xl p-3.5 sm:p-4 border border-rose-500/35 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
@@ -2249,7 +2251,10 @@
                   {resort.nearbyOnsens.map((onsen, idx) => (
                     <div
                       key={idx}
-                      className="rounded-lg bg-slate-900/90 border border-slate-800 hover:border-rose-400/50 p-3 transition flex flex-col justify-between gap-2"
+                      onClick={(e) => handleOpenRestaurantNavi(resort, onsen, e)}
+                      role="button"
+                      tabIndex={0}
+                      className="rounded-lg bg-slate-900/90 hover:bg-slate-800/90 border border-slate-800 hover:border-rose-400/50 p-3 transition flex flex-col justify-between gap-2 cursor-pointer"
                     >
                       <div className="flex items-start justify-between gap-2.5">
                         <div className="space-y-1 min-w-0">
@@ -2272,13 +2277,13 @@
                         </div>
 
                         <a
-                          href={buildGoogleMapsFromResortToPlaceUrl(resort, onsen)}
+                          href={buildGoogleMapsPlaceDirectionsUrl(onsen, userLoc)}
                           target="_blank"
                           rel="noopener noreferrer"
                           onClick={(e) => e.stopPropagation()}
-                          className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-rose-500/20 hover:bg-rose-500 hover:text-white text-rose-300 border border-rose-400/40 transition shrink-0 whitespace-nowrap"
+                          className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-500/15 hover:bg-emerald-500 hover:text-slate-950 text-emerald-300 border border-emerald-400/40 transition shrink-0 whitespace-nowrap"
                         >
-                          🗺️ 스키장→온천
+                          🗺️ 구글맵
                         </a>
                       </div>
 
@@ -2297,9 +2302,12 @@
                           </a>
                         </div>
 
-                        <p className="text-[11px] text-amber-300 font-semibold">
-                          🚗 {resort.name} 기준: {onsen.resortDrive.distanceText} · {onsen.resortDrive.durationText}
-                        </p>
+                        <div className="text-[11px] text-emerald-300 font-semibold">
+                          🚗 내 현위치 출발: {onsen.userDrive.distanceText} · {onsen.userDrive.durationText}
+                        </div>
+                        <div className="text-[10px] text-slate-400">
+                          ⛷️ {resort.name} 출발: {onsen.resortDrive.distanceText} ({onsen.resortDrive.durationText})
+                        </div>
                       </div>
                     </div>
                   ))}
