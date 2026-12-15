@@ -36,21 +36,12 @@
       label: "도쿄 하네다공항 (HND)"
     };
 
-    const QUICK_TEST_LOCATIONS = [
-      { key: "KR", label: "🇰🇷 한남동", lat: 37.5345, lon: 127.0026, desc: "서울 용산구 한남동 (테스트)" },
-      { key: "HND", label: "🇯🇵 하네다", lat: 35.5494, lon: 139.7798, desc: "일본 도쿄 하네다공항 현위치 (테스트)" },
-      { key: "SPK", label: "🇯🇵 삿포로", lat: 43.0687, lon: 141.3508, desc: "일본 홋카이도 삿포로역 현위치 (테스트)" },
-      { key: "HKB", label: "🇯🇵 하쿠바", lat: 36.6982, lon: 137.8619, desc: "일본 나가노 하쿠바역 현위치 (테스트)" }
-    ];
-
     // 체류 권역 판별: "HOKKAIDO" | "MAINLAND_JP" | "KOREA"
     const getLocationZone = (lat, lon) => {
       if (typeof lat !== "number" || typeof lon !== "number") return "KOREA";
-      // 홋카이도 본섬 권역 (북위 41.35° ~ 45.6°, 동경 139.3° ~ 145.9°)
       if (lat >= 41.35 && lat <= 45.6 && lon >= 139.3 && lon <= 145.9) {
         return "HOKKAIDO";
       }
-      // 일본 본섬(혼슈·규슈·시코쿠) 권역 (북위 30.0° ~ 41.35°, 동경 129.0° ~ 142.5°)
       if (lat >= 30.0 && lat < 41.35 && lon >= 129.0 && lon <= 142.5) {
         return "MAINLAND_JP";
       }
@@ -230,7 +221,7 @@
         lat: 42.8623,
         lon: 140.6874,
         airportRoadKm: 110,
-        airportDriveMinutes: 125, // 약 2시간 5분
+        airportDriveMinutes: 125,
         topDiff: -5.5,
         fallbackTop: -12.4,
         fallbackBase: -6.9,
@@ -264,7 +255,7 @@
         lat: 42.7483,
         lon: 140.9036,
         airportRoadKm: 87,
-        airportDriveMinutes: 95, // 약 1시간 35분
+        airportDriveMinutes: 95,
         topDiff: -5.2,
         fallbackTop: -13.0,
         fallbackBase: -7.8,
@@ -297,7 +288,7 @@
         lat: 43.0772,
         lon: 141.1961,
         airportRoadKm: 62,
-        airportDriveMinutes: 60, // 약 1시간 (삿포로자동차도 경유)
+        airportDriveMinutes: 60,
         topDiff: -5.0,
         fallbackTop: -11.5,
         fallbackBase: -6.5,
@@ -329,7 +320,7 @@
         lat: 43.0728,
         lon: 140.9853,
         airportRoadKm: 98,
-        airportDriveMinutes: 90, // 약 1시간 30분 (삿포로자동차도 경유)
+        airportDriveMinutes: 90,
         topDiff: -5.4,
         fallbackTop: -12.6,
         fallbackBase: -7.2,
@@ -361,7 +352,7 @@
         lat: 43.6531,
         lon: 142.7967,
         airportRoadKm: 215,
-        airportDriveMinutes: 195, // 약 3시간 15분 (도오자동차도 경유)
+        airportDriveMinutes: 195,
         topDiff: -6.4,
         fallbackTop: -13.0,
         fallbackBase: -6.6,
@@ -400,7 +391,7 @@
         lat: 36.7019,
         lon: 137.8350,
         airportRoadKm: 295,
-        airportDriveMinutes: 235, // 약 3시간 55분
+        airportDriveMinutes: 235,
         topDiff: -6.5,
         fallbackTop: -11.8,
         fallbackBase: -5.3,
@@ -433,7 +424,7 @@
         lat: 36.6631,
         lon: 137.8325,
         airportRoadKm: 290,
-        airportDriveMinutes: 230, // 약 3시간 50분
+        airportDriveMinutes: 230,
         topDiff: -6.0,
         fallbackTop: -11.0,
         fallbackBase: -5.0,
@@ -466,7 +457,7 @@
         lat: 36.6789,
         lon: 137.8267,
         airportRoadKm: 292,
-        airportDriveMinutes: 233, // 약 3시간 53분
+        airportDriveMinutes: 233,
         topDiff: -6.1,
         fallbackTop: -11.2,
         fallbackBase: -5.1,
@@ -499,7 +490,7 @@
         lat: 36.7744,
         lon: 137.8836,
         airportRoadKm: 310,
-        airportDriveMinutes: 248, // 약 4시간 8분
+        airportDriveMinutes: 248,
         topDiff: -6.3,
         fallbackTop: -11.6,
         fallbackBase: -5.3,
@@ -531,7 +522,7 @@
         lat: 36.7436,
         lon: 138.5161,
         airportRoadKm: 245,
-        airportDriveMinutes: 205, // 약 3시간 25분
+        airportDriveMinutes: 205,
         topDiff: -6.2,
         fallbackTop: -12.1,
         fallbackBase: -5.9,
@@ -563,7 +554,7 @@
         lat: 36.9214,
         lon: 138.4486,
         airportRoadKm: 272,
-        airportDriveMinutes: 220, // 약 3시간 40분
+        airportDriveMinutes: 220,
         topDiff: -5.8,
         fallbackTop: -10.5,
         fallbackBase: -4.7,
@@ -596,7 +587,7 @@
         lat: 36.8975,
         lon: 138.1631,
         airportRoadKm: 288,
-        airportDriveMinutes: 228, // 약 3시간 48분
+        airportDriveMinutes: 228,
         topDiff: -5.4,
         fallbackTop: -9.8,
         fallbackBase: -4.4,
@@ -629,7 +620,7 @@
         lat: 36.9939,
         lon: 138.2414,
         airportRoadKm: 302,
-        airportDriveMinutes: 240, // 약 4시간 0분
+        airportDriveMinutes: 240,
         topDiff: -5.6,
         fallbackTop: -10.2,
         fallbackBase: -4.6,
@@ -687,10 +678,6 @@
       return Number((R * c).toFixed(1));
     };
 
-    // 권역별 출발지 결정:
-    // - 홋카이도 스키장: 사용자가 HOKKAIDO에 있을 때만 내 현위치, 아니면 신치토세공항(CTS)
-    // - 나가노 스키장: 사용자가 MAINLAND_JP(일본 본섬)에 있을 때만 내 현위치, 아니면 도쿄 하네다공항(HND)
-    // - 국내 스키장: 내 현위치
     const resolveOriginForResort = (resort, userLoc, userZone) => {
       if (resort.region === "홋카이도") {
         if (userZone === "HOKKAIDO") {
@@ -728,7 +715,6 @@
       const { origin, isLocalGps, originName } = resolveOriginForResort(resort, userLoc, userZone);
       const straightKm = calcDistanceKm(origin.lat, origin.lon, resort.lat, resort.lon);
 
-      // 1) 해외 스키장인데 해당 현지 권역에 있지 않은 경우 -> 지정 공항(신치토세 / 하네다) 기준 차량 거리·소요시간만 표시
       if (!isLocalGps && (resort.region === "홋카이도" || resort.region === "나가노")) {
         const roadKm = resort.airportRoadKm;
         const totalMin = resort.airportDriveMinutes;
@@ -745,7 +731,6 @@
         };
       }
 
-      // 2) 해당 권역 현지에 있을 때 (한국 내 국내 스키장 / 홋카이도 내 홋카이도 스키장 / 본섬 내 나가노 스키장)
       const factor = resort.region === "국내" ? 1.28 : 1.32;
       const roadKm = Math.max(1, Math.round(straightKm * factor));
       const avgSpeed = resort.region === "국내" ? 62 : 64;
@@ -968,19 +953,6 @@
         );
       }, []);
 
-      const handleApplyTestLocation = useCallback(
-        (preset) => {
-          setUserLoc({
-            lat: preset.lat,
-            lon: preset.lon,
-            label: preset.desc
-          });
-          setLocStatus("테스트 좌표 적용됨");
-          showNavToast(`📍 기준 위치가 [${preset.desc}]로 변경되었습니다.`);
-        },
-        [showNavToast]
-      );
-
       const handleOpenGoogleMapsRoute = useCallback(
         (resort, e) => {
           if (e) e.stopPropagation();
@@ -1087,7 +1059,6 @@
           const fallbackWeekly = buildFallback7Days(r.fallbackBase, r.topDiff);
           const travel = buildTravelDetails(r, userLoc, userZone, lastUpdated);
 
-          // 반경 50km 이내 스키장: 내 실제 현위치(userLoc) 기준 직선 50km 이내
           const directFromUserKm = calcDistanceKm(userLoc.lat, userLoc.lon, r.lat, r.lon);
           const isWithin50km = directFromUserKm <= 50;
 
@@ -1161,7 +1132,7 @@
       const navButtons = useMemo(
         () => [
           { key: "HOME", label: "🏠 홈" },
-          { key: "NEAR50", label: `반경 50km 이내 (${nearby50kmResorts.length})` },
+          { key: "NEAR50", label: `반경 50km (${nearby50kmResorts.length})` },
           { key: "국내", label: `국내 (${domesticResorts.length})` },
           { key: "홋카이도", label: `홋카이도 (${hokkaidoResorts.length})` },
           { key: "나가노", label: `나가노 (${naganoResorts.length})` },
@@ -1213,10 +1184,9 @@
         );
       };
 
-      // 국내는 티맵만, 해외(홋카이도·나가노)는 구글맵만 렌더링
       const renderNaviButtons = (resort, compact = false) => {
         const isDomestic = resort.region === "국내";
-        const btnSize = compact ? "px-2.5 py-1.5 text-xs" : "px-3 py-2 text-xs";
+        const btnSize = compact ? "px-2 py-1 text-[11px]" : "px-2.5 py-1.5 text-xs";
 
         return (
           <div className="flex items-center gap-1.5 flex-wrap">
@@ -1246,7 +1216,7 @@
       const renderInlineDetailPanel = (resort) => (
         <div
           id={`resort-detail-${resort.id}`}
-          className="col-span-full rounded-xl bg-slate-900 border-2 border-sky-400/70 shadow-xl shadow-sky-950/30 p-5 space-y-5"
+          className="col-span-full rounded-xl bg-slate-900 border-2 border-sky-400/70 shadow-xl shadow-sky-950/30 p-4 sm:p-5 space-y-4"
         >
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
             <div>
@@ -1254,40 +1224,40 @@
                 <span className="text-xs px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-400/40 font-semibold">
                   상세 현황 열림
                 </span>
-                <h3 className="text-xl font-bold text-white">{resort.name} 상세 현황</h3>
+                <h3 className="text-lg sm:text-xl font-bold text-white">{resort.name} 상세 현황</h3>
               </div>
-              <p className="text-sm text-sky-300 font-medium mt-1">
+              <p className="text-xs sm:text-sm text-sky-300 font-medium mt-1">
                 {resort.travelText} · 설질: {resort.snowQuality}
               </p>
             </div>
             <div className="flex items-center gap-2 flex-wrap">
               {renderNaviButtons(resort, false)}
-              <span className={`text-xs px-3 py-1 rounded-full border ${crowdBadgeStyle(resort.crowdLevel)}`}>
-                내장객 상태: {resort.crowdLevel}
+              <span className={`text-xs px-2.5 py-1 rounded-full border ${crowdBadgeStyle(resort.crowdLevel)}`}>
+                내장객: {resort.crowdLevel}
               </span>
-              <span className={`text-xs px-3 py-1 rounded-full border ${badgeStyle(resort.statusTone)}`}>
+              <span className={`text-xs px-2.5 py-1 rounded-full border ${badgeStyle(resort.statusTone)}`}>
                 {resort.status}
               </span>
               <a
                 href={resort.officialUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-xs px-3 py-1 rounded-full bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 transition font-medium"
+                className="text-xs px-2.5 py-1 rounded-full bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 transition font-medium"
               >
-                공식 리프트·슬로프 현황판 ↗
+                공식 현황판 ↗
               </a>
               <button
                 type="button"
                 onClick={() => setSelectedId(null)}
-                className="text-xs px-3 py-1 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition font-medium"
+                className="text-xs px-2.5 py-1 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition font-medium"
               >
                 ✕ 닫기
               </button>
             </div>
           </div>
 
-          <div className="bg-slate-950/60 rounded-lg px-4 py-3 border border-slate-800 flex flex-wrap items-center justify-between gap-2 text-sm">
-            <div className="flex items-center gap-2">
+          <div className="bg-slate-950/60 rounded-lg px-3.5 py-2.5 border border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+            <div className="flex items-center gap-2 flex-wrap">
               <span className="font-semibold text-white">현재 내장객 및 대기 현황:</span>
               <span className="text-slate-300">{resort.crowdDetail}</span>
             </div>
@@ -1309,25 +1279,24 @@
             </div>
           )}
 
-          <div className="bg-slate-950/70 rounded-xl p-4 border border-slate-800 space-y-3">
+          <div className="bg-slate-950/70 rounded-xl p-3.5 sm:p-4 border border-slate-800 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h4 className="font-semibold text-white flex items-center gap-2">
+              <h4 className="font-semibold text-sm sm:text-base text-white flex items-center gap-2">
                 <span>향후 7일 주간 기상 · 예상 적설 예보</span>
-                <span className="text-xs font-normal text-slate-400">(베이스 최저/최고 · 정상 최저 기온)</span>
               </h4>
               <span className="text-xs px-2.5 py-1 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30 font-medium">
                 7일 누적 예상 강설: +{resort.snow7DayTotal}cm
               </span>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
+            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
               {resort.weekly.map((day, idx) => {
                 const info = formatShortDate(day.date, idx);
                 const hasSnow = day.snowCm > 0;
                 return (
                   <div
                     key={day.date}
-                    className={`rounded-lg p-3 border text-center space-y-1.5 ${
+                    className={`rounded-lg p-2.5 border text-center space-y-1 ${
                       idx === 0
                         ? "bg-slate-900 border-sky-500/50"
                         : hasSnow
@@ -1335,10 +1304,10 @@
                         : "bg-slate-900/60 border-slate-800"
                     }`}
                   >
-                    <div className={`text-xs font-semibold ${info.isWeekend ? "text-amber-300" : "text-slate-300"}`}>
+                    <div className={`text-[11px] font-semibold ${info.isWeekend ? "text-amber-300" : "text-slate-300"}`}>
                       {info.label}
                     </div>
-                    <div className="text-sm font-medium text-white py-0.5">
+                    <div className="text-xs font-medium text-white">
                       {weatherIconFromCode(day.weatherCode, day.snowCm)}
                     </div>
                     <div className="text-xs">
@@ -1346,7 +1315,7 @@
                       <span className="text-slate-500"> / </span>
                       <span className="text-rose-300 font-semibold">{day.maxTemp}°</span>
                     </div>
-                    <div className="text-[11px] text-slate-400">
+                    <div className="text-[10px] text-slate-400">
                       정상최저 {day.topMinTemp}°
                     </div>
                     <div
@@ -1356,8 +1325,8 @@
                     >
                       {hasSnow ? `+${day.snowCm}cm` : "0cm"}
                     </div>
-                    <div className="text-[11px] text-slate-500">
-                      강수확률 {day.precipProb}%
+                    <div className="text-[10px] text-slate-500">
+                      강수 {day.precipProb}%
                     </div>
                   </div>
                 );
@@ -1365,10 +1334,10 @@
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="bg-slate-950/60 rounded-lg p-4 border border-slate-800">
-              <h4 className="font-semibold text-white mb-2.5">곤돌라 · 리프트 · 로프웨이</h4>
-              <ul className="space-y-2 text-sm">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+            <div className="bg-slate-950/60 rounded-lg p-3.5 border border-slate-800">
+              <h4 className="font-semibold text-sm text-white mb-2">곤돌라 · 리프트 · 로프웨이</h4>
+              <ul className="space-y-1.5 text-xs sm:text-sm">
                 {resort.lifts.map((l, idx) => (
                   <li key={idx} className="flex items-center justify-between border-b border-slate-800/70 pb-1.5 last:border-none">
                     <span>{l.name} <span className="text-xs text-slate-400">({l.type})</span></span>
@@ -1378,9 +1347,9 @@
               </ul>
             </div>
 
-            <div className="bg-slate-950/60 rounded-lg p-4 border border-slate-800">
-              <h4 className="font-semibold text-white mb-2.5">슬로프 · 코스 현황</h4>
-              <ul className="space-y-2 text-sm">
+            <div className="bg-slate-950/60 rounded-lg p-3.5 border border-slate-800">
+              <h4 className="font-semibold text-sm text-white mb-2">슬로프 · 코스 현황</h4>
+              <ul className="space-y-1.5 text-xs sm:text-sm">
                 {resort.slopes.map((s, idx) => (
                   <li key={idx} className="flex items-center justify-between border-b border-slate-800/70 pb-1.5 last:border-none">
                     <span>{s.name} <span className="text-xs text-slate-400">({s.level})</span></span>
@@ -1417,59 +1386,59 @@
         const theme = accentMap[accent] || accentMap.sky;
 
         return (
-          <div className={`rounded-xl bg-gradient-to-br ${theme.card} border border-slate-800 p-4 space-y-3`}>
-            <div className="flex items-center justify-between border-b border-slate-800 pb-2.5 gap-2">
+          <div className={`rounded-xl bg-gradient-to-br ${theme.card} border border-slate-800 p-3.5 sm:p-4 space-y-2.5`}>
+            <div className="flex items-center justify-between border-b border-slate-800 pb-2 gap-2">
               <div>
-                <span className={`text-[11px] font-semibold uppercase tracking-wider ${theme.eyebrow}`}>
+                <span className={`text-[10px] font-semibold uppercase tracking-wider ${theme.eyebrow}`}>
                   {badgeText}
                 </span>
-                <h2 className="text-base sm:text-lg font-bold text-white">{title}</h2>
+                <h2 className="text-sm sm:text-base font-bold text-white">{title}</h2>
               </div>
-              <span className="text-xs text-slate-400 shrink-0">{subtitle}</span>
+              <span className="text-[11px] text-slate-400 shrink-0">{subtitle}</span>
             </div>
 
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               {items.map((r, idx) => (
                 <div
                   key={r.id}
                   onClick={() => handleSelectFromRank(r)}
                   role="button"
                   tabIndex={0}
-                  className={`w-full text-left p-3 rounded-lg border transition flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 cursor-pointer ${
+                  className={`w-full text-left p-2.5 rounded-lg border transition flex flex-col sm:flex-row sm:items-center justify-between gap-2 cursor-pointer ${
                     idx === 0 && r.isSkiable
                       ? theme.topRow
                       : "bg-slate-950/60 border-slate-800/90 hover:border-slate-700"
                   }`}
                 >
-                  <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="flex items-center gap-2 min-w-0">
                     {renderRankBadge(idx, r.isSkiable)}
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="font-semibold text-sm text-white truncate">{r.name}</span>
+                        <span className="font-semibold text-xs sm:text-sm text-white truncate">{r.name}</span>
                         {r.isWithin50km && (
-                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-400/30 font-semibold">
+                          <span className="text-[10px] px-1.5 py-0.2 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-400/30 font-semibold">
                             50km 이내
                           </span>
                         )}
-                        <span className={`text-[11px] px-2 py-0.5 rounded-full border ${badgeStyle(r.statusTone)}`}>
+                        <span className={`text-[10px] px-1.5 py-0.5 rounded-full border ${badgeStyle(r.statusTone)}`}>
                           {r.isSkiable ? "활주가능" : r.status.split("·")[0].trim()}
                         </span>
-                        <span className={`text-[11px] px-2 py-0.5 rounded-full border ${crowdBadgeStyle(r.crowdLevel)}`}>
-                          내장객: {r.crowdLevel}
+                        <span className={`text-[10px] px-1.5 py-0.5 rounded-full border ${crowdBadgeStyle(r.crowdLevel)}`}>
+                          내장객:{r.crowdLevel}
                         </span>
                       </div>
-                      <p className="text-xs text-slate-400 truncate mt-0.5">
+                      <p className="text-[11px] text-slate-400 truncate mt-0.5">
                         {r.distanceLabel} · {r.durationText}{r.isLocalGps ? ` · ${r.etaText}` : ""}
                       </p>
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between sm:justify-end gap-2.5 shrink-0">
+                  <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
                     <div className="text-left sm:text-right">
-                      <div className={`text-sm font-bold ${r.isSkiable ? theme.score : "text-slate-500"}`}>
+                      <div className={`text-xs sm:text-sm font-bold ${r.isSkiable ? theme.score : "text-slate-500"}`}>
                         {r.rankScore}점
                       </div>
-                      <div className="text-[11px] text-slate-300 font-semibold">
+                      <div className="text-[10px] text-slate-300 font-semibold">
                         {r.distanceLabel}
                       </div>
                     </div>
@@ -1483,14 +1452,14 @@
       };
 
       return (
-        <div className="max-w-7xl mx-auto p-4 sm:p-6 space-y-5">
-          {/* 최상단 모바일 최적화 액션 & 세부 페이지 네비게이션 바 */}
-          <nav className="sticky top-0 z-20 rounded-2xl bg-slate-950/95 backdrop-blur border border-slate-800 p-3 space-y-2.5 shadow-lg">
-            <div className="flex flex-wrap items-center gap-2">
+        <div className="max-w-7xl mx-auto px-3 py-3 sm:p-6 space-y-3.5 sm:space-y-5">
+          {/* 컴팩트 네비게이션 바 (모바일 화면 정보량 확보용 소형 버튼) */}
+          <nav className="sticky top-0 z-20 rounded-xl bg-slate-950/95 backdrop-blur border border-slate-800 p-2 space-y-1.5 shadow-md">
+            <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 onClick={detectUserLocation}
-                className="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-800 hover:bg-slate-700 active:scale-95 text-emerald-300 border border-slate-700 transition text-center"
+                className="flex-1 sm:flex-initial px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 active:scale-95 text-emerald-300 border border-slate-700 transition text-center"
               >
                 📍 내 위치 재탐색
               </button>
@@ -1499,28 +1468,14 @@
                 type="button"
                 onClick={handleRefreshNow}
                 disabled={loading}
-                className="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl text-sm font-bold bg-sky-500 hover:bg-sky-400 active:scale-95 text-slate-950 border border-sky-300 shadow-sm transition flex items-center justify-center gap-1.5 disabled:opacity-60"
+                className="flex-1 sm:flex-initial px-2.5 py-1.5 rounded-lg text-xs font-bold bg-sky-500 hover:bg-sky-400 active:scale-95 text-slate-950 border border-sky-300 transition flex items-center justify-center gap-1 disabled:opacity-60"
               >
                 <span className={loading ? "inline-block animate-spin" : "inline-block"}>↻</span>
-                {loading ? "갱신 중..." : "실시간 정보 갱신"}
+                {loading ? "갱신 중..." : "실시간 갱신"}
               </button>
-
-              <div className="flex items-center gap-1.5 flex-wrap w-full sm:w-auto sm:ml-auto">
-                <span className="text-[11px] text-slate-400">위치 테스트:</span>
-                {QUICK_TEST_LOCATIONS.map((loc) => (
-                  <button
-                    key={loc.key}
-                    type="button"
-                    onClick={() => handleApplyTestLocation(loc)}
-                    className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 transition"
-                  >
-                    {loc.label}
-                  </button>
-                ))}
-              </div>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:grid sm:grid-cols-6 sm:overflow-visible">
               {navButtons.map((btn) => {
                 const isActive = page === btn.key;
                 return (
@@ -1528,7 +1483,7 @@
                     key={btn.key}
                     type="button"
                     onClick={() => handleSelectPage(btn.key)}
-                    className={`px-3.5 py-2.5 rounded-xl text-sm font-bold border transition text-center active:scale-95 ${
+                    className={`shrink-0 px-2.5 py-1.5 rounded-lg text-xs font-bold border transition text-center active:scale-95 whitespace-nowrap ${
                       isActive
                         ? "bg-sky-500 text-slate-950 border-sky-300 shadow-sm"
                         : "bg-slate-900 text-slate-200 border-slate-800 hover:border-slate-600 hover:bg-slate-800/80"
@@ -1542,45 +1497,44 @@
           </nav>
 
           {/* 헤더 */}
-          <header className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 border-b border-slate-800 pb-4">
+          <header className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 border-b border-slate-800 pb-3">
             <div>
-              <div className="flex items-center gap-2.5 flex-wrap">
-                <h1 className="text-2xl font-bold tracking-tight text-white">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h1 className="text-lg sm:text-2xl font-bold tracking-tight text-white">
                   {page === "HOME" ? "지금 갈만한 스키장 순위표" : "스키장 세부 현황"}
                 </h1>
-                <span className={`text-xs px-2.5 py-1 rounded-full border font-medium ${zoneBadgeInfo.tone}`}>
+                <span className={`text-[11px] px-2 py-0.5 rounded-full border font-medium ${zoneBadgeInfo.tone}`}>
                   {zoneBadgeInfo.text}
                 </span>
                 <span
-                  className={`text-xs px-2.5 py-1 rounded-full border font-medium ${
+                  className={`text-[11px] px-2 py-0.5 rounded-full border font-medium ${
                     isLiveOk
                       ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
                       : "bg-amber-500/15 text-amber-300 border-amber-500/30"
                   }`}
                 >
-                  {isLiveOk ? "● LIVE 기상·거리 연동" : "● 대기 중"}
+                  {isLiveOk ? "● LIVE" : "● 대기"}
                 </span>
                 {justRefreshed && (
-                  <span className="text-xs px-2.5 py-1 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/40 font-medium">
-                    ✓ 방금 갱신됨
+                  <span className="text-[11px] px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/40 font-medium">
+                    ✓ 갱신됨
                   </span>
                 )}
               </div>
-              <p className="text-xs sm:text-sm text-slate-400 mt-1">
-                현재 GPS 위치: <strong className="text-sky-300">{userLoc.label}</strong> ({locStatus}) · 기준 시각: <strong className="text-white">{formatKoreanNow(lastUpdated)}</strong>
+              <p className="text-[11px] sm:text-xs text-slate-400 mt-1">
+                현위치: <strong className="text-sky-300">{userLoc.label}</strong> ({locStatus}) · 기준: <strong className="text-white">{formatKoreanNow(lastUpdated)}</strong>
               </p>
             </div>
           </header>
 
           {navNotice && (
-            <div className="rounded-lg bg-emerald-950/60 border border-emerald-500/40 px-4 py-2.5 text-xs text-emerald-200 font-medium">
+            <div className="rounded-lg bg-emerald-950/60 border border-emerald-500/40 px-3.5 py-2 text-xs text-emerald-200 font-medium">
               {navNotice}
             </div>
           )}
 
-          {/* 첫 페이지(HOME): 갈만한 스키장 순위표(국내 · 홋카이도 · 나가노)만 표시 */}
           {page === "HOME" ? (
-            <section className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <section className="grid grid-cols-1 lg:grid-cols-3 gap-3.5 sm:gap-4">
               {renderRankingBoard({
                 title: "지금 갈만한 국내 스키장 순위",
                 subtitle: "현위치 자동차 기준",
@@ -1606,10 +1560,9 @@
               })}
             </section>
           ) : (
-            /* 상단 버튼으로 진입한 세부 항목 페이지 */
-            <section className="space-y-4">
+            <section className="space-y-3.5">
               <div className="flex items-center justify-between gap-2 flex-wrap">
-                <h2 className="text-base sm:text-lg font-bold text-white">
+                <h2 className="text-sm sm:text-base font-bold text-white">
                   {page === "NEAR50" && `내 현위치 반경 50km 이내 스키장 (${visibleResorts.length}곳)`}
                   {page === "국내" && `국내 스키장 (${visibleResorts.length}곳 · 현위치 자동차 기준)`}
                   {page === "홋카이도" && `홋카이도 스키장 (${visibleResorts.length}곳 · ${userZone === "HOKKAIDO" ? "내 현위치 자동차 기준" : "신치토세공항 자동차 기준"})`}
@@ -1619,14 +1572,14 @@
                 <button
                   type="button"
                   onClick={() => handleSelectPage("HOME")}
-                  className="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 transition"
+                  className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 transition"
                 >
-                  🏠 순위표(홈)로 돌아가기
+                  🏠 홈으로
                 </button>
               </div>
 
               {visibleResorts.length > 0 ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
                   {visibleResorts.map((r) => {
                     const active = selectedId === r.id;
                     return (
@@ -1636,17 +1589,17 @@
                           onClick={() => handleToggleResortCard(r.id)}
                           role="button"
                           tabIndex={0}
-                          className={`text-left rounded-xl p-4 border transition space-y-3 cursor-pointer flex flex-col justify-between ${
+                          className={`text-left rounded-xl p-3.5 sm:p-4 border transition space-y-2.5 cursor-pointer flex flex-col justify-between ${
                             active
                               ? "bg-slate-900 border-sky-400 ring-2 ring-sky-400/50"
                               : "bg-slate-900/70 border-slate-800 hover:border-slate-700"
                           }`}
                         >
-                          <div className="space-y-3">
+                          <div className="space-y-2.5">
                             <div className="flex items-start justify-between gap-2">
                               <div>
                                 <div className="flex items-center gap-1.5 flex-wrap">
-                                  <span className="text-xs text-slate-400">{r.areaLabel}</span>
+                                  <span className="text-[11px] text-slate-400">{r.areaLabel}</span>
                                   {r.isWithin50km && (
                                     <span className="text-[10px] px-1.5 py-0.2 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
                                       반경 50km 내 ({r.directFromUserKm}km)
@@ -1654,33 +1607,33 @@
                                   )}
                                 </div>
                                 <div className="flex items-center gap-2 mt-0.5">
-                                  <h3 className="text-lg font-semibold text-white">{r.name}</h3>
+                                  <h3 className="text-base sm:text-lg font-semibold text-white">{r.name}</h3>
                                   <span className="text-[11px] text-sky-400 font-medium">
                                     {active ? "▲ 접기" : "▼ 상세"}
                                   </span>
                                 </div>
                               </div>
-                              <span className={`text-xs px-2.5 py-1 rounded-full border whitespace-nowrap ${badgeStyle(r.statusTone)}`}>
+                              <span className={`text-[11px] px-2 py-0.5 rounded-full border whitespace-nowrap ${badgeStyle(r.statusTone)}`}>
                                 {r.status}
                               </span>
                             </div>
 
-                            <div className="grid grid-cols-3 gap-2 text-xs bg-slate-950/70 p-2.5 rounded-lg border border-slate-800/80">
+                            <div className="grid grid-cols-3 gap-2 text-xs bg-slate-950/70 p-2 rounded-lg border border-slate-800/80">
                               <div>
-                                <div className="text-slate-400">정상 / 베이스</div>
-                                <div className="text-sm font-semibold text-white mt-0.5">
+                                <div className="text-[11px] text-slate-400">정상 / 베이스</div>
+                                <div className="text-xs sm:text-sm font-semibold text-white mt-0.5">
                                   {r.tempTop}°C / {r.tempBase}°C
                                 </div>
                               </div>
                               <div>
-                                <div className="text-slate-400">적설 (오늘 신설)</div>
-                                <div className="text-sm font-semibold text-sky-300 mt-0.5">
+                                <div className="text-[11px] text-slate-400">적설 (오늘 신설)</div>
+                                <div className="text-xs sm:text-sm font-semibold text-sky-300 mt-0.5">
                                   {r.snowDepth}cm (+{r.snowToday}cm)
                                 </div>
                               </div>
                               <div>
-                                <div className="text-slate-400">리프트 / 슬로프</div>
-                                <div className="text-sm font-semibold text-white mt-0.5">
+                                <div className="text-[11px] text-slate-400">리프트 / 슬로프</div>
+                                <div className="text-xs sm:text-sm font-semibold text-white mt-0.5">
                                   {r.liftsOpen}/{r.liftsTotal} · {r.slopesOpen}/{r.slopesTotal}
                                 </div>
                               </div>
@@ -1696,7 +1649,7 @@
                             <p className="text-xs text-slate-300">{r.note}</p>
                           </div>
 
-                          <div className="pt-2 space-y-2.5">
+                          <div className="pt-1.5 space-y-2">
                             <div className="bg-slate-950/80 px-3 py-2 rounded-lg border border-sky-500/25 space-y-1">
                               <div className="text-xs text-slate-200 font-semibold">
                                 🚗 {r.distanceLabel}
@@ -1711,7 +1664,7 @@
                               </div>
                             </div>
 
-                            <div className="pt-2.5 border-t border-slate-800/80 flex items-center justify-between gap-2 flex-wrap">
+                            <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between gap-2 flex-wrap">
                               <span className="text-[11px] text-slate-400">자동차 길안내:</span>
                               {renderNaviButtons(r, false)}
                             </div>
