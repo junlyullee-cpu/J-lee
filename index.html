@@ -193,6 +193,9 @@
         areaLabel: "홋카이도 · 안누푸리",
         lat: 42.8623,
         lon: 140.6874,
+        airRoadLabel: "비행기 + 차량(110km)",
+        airRoadShort: "비행기 + 차량(110km)",
+        flightCarMinutes: 300,
         topDiff: -5.5,
         fallbackTop: -12.4,
         fallbackBase: -6.9,
@@ -225,6 +228,9 @@
         areaLabel: "홋카이도 · 루스츠",
         lat: 42.7483,
         lon: 140.9036,
+        airRoadLabel: "비행기 + 차량(87.2km)",
+        airRoadShort: "비행기 + 차량(87.2km)",
+        flightCarMinutes: 300,
         topDiff: -5.2,
         fallbackTop: -13.0,
         fallbackBase: -7.8,
@@ -256,6 +262,9 @@
         areaLabel: "홋카이도 · 다이세츠산 국립공원",
         lat: 43.6531,
         lon: 142.7967,
+        airRoadLabel: "비행기 + 차량(36km)",
+        airRoadShort: "비행기 + 차량(36km)",
+        flightCarMinutes: 330,
         topDiff: -6.4,
         fallbackTop: -13.0,
         fallbackBase: -6.6,
@@ -286,7 +295,6 @@
       }
     ];
 
-    // 구글맵 길찾기 URL 생성 (목적지 좌표 + 현재 출발지 좌표 자동 세팅)
     const buildGoogleMapsDirectionsUrl = (resort, originLoc) => {
       const dest = encodeURIComponent(`${resort.lat},${resort.lon}`);
       const originParam =
@@ -295,6 +303,21 @@
           : "";
       return `https://www.google.com/maps/dir/?api=1${originParam}&destination=${dest}&travelmode=driving`;
     };
+
+    const buildTmapUrl = (resort) => {
+      const name = encodeURIComponent(resort.name);
+      return `tmap://route?rGoName=${name}&rGoX=${resort.lon}&rGoY=${resort.lat}`;
+    };
+
+    const buildKakaoNaviUrls = (resort) => {
+      const name = encodeURIComponent(resort.name);
+      return {
+        appScheme: `kakaonavi://navigate?name=${name}&x=${resort.lon}&y=${resort.lat}&coord_type=wgs84`,
+        webFallback: `https://map.kakao.com/link/to/${name},${resort.lat},${resort.lon}`
+      };
+    };
+
+    const isMobileDevice = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
     const calcDistanceKm = (lat1, lon1, lat2, lon2) => {
       const toRad = (v) => (v * Math.PI) / 180;
@@ -308,16 +331,43 @@
       return Number((R * c).toFixed(1));
     };
 
-    const formatTravelEstimate = (km, region) => {
-      if (region === "해외") {
-        return `직선 ${km.toLocaleString()}km · 항공+차량 약 4.5~5.5시간`;
+    const formatEtaClock = (baseDate, addMinutes) => {
+      const eta = new Date(baseDate.getTime() + addMinutes * 60000);
+      const isNextDay = eta.getDate() !== baseDate.getDate();
+      const h = eta.getHours();
+      const m = String(eta.getMinutes()).padStart(2, "0");
+      const ampm = h < 12 ? "오전" : "오후";
+      const h12 = h % 12 === 0 ? 12 : h % 12;
+      const dayPrefix = isNextDay ? "내일 " : "오늘 ";
+      return `${dayPrefix}${ampm} ${h12}:${m} 도착 예정`;
+    };
+
+    const buildTravelDetails = (resort, straightKm, baseDate) => {
+      if (resort.region === "해외") {
+        const totalMin = resort.flightCarMinutes || 300;
+        const etaText = formatEtaClock(baseDate, totalMin);
+        return {
+          roadKm: null,
+          distanceLabel: resort.airRoadShort,
+          durationText: totalMin >= 330 ? "약 5시간 30분" : "약 5시간",
+          etaText,
+          summaryText: `${resort.airRoadShort} · ${etaText}`
+        };
       }
-      const roadKm = Math.round(km * 1.28);
+      const roadKm = Math.max(1, Math.round(straightKm * 1.28));
       const totalMin = Math.round((roadKm / 62) * 60 + 15);
       const hrs = Math.floor(totalMin / 60);
       const mins = totalMin % 60;
-      const timeStr = hrs > 0 ? `약 ${hrs}시간 ${mins}분` : `약 ${mins}분`;
-      return `직선 ${km}km (도로 약 ${roadKm}km · 차량 ${timeStr})`;
+      const durationText = hrs > 0 ? `차량 약 ${hrs}시간 ${mins}분` : `차량 약 ${mins}분`;
+      const etaText = formatEtaClock(baseDate, totalMin);
+
+      return {
+        roadKm,
+        distanceLabel: `${roadKm}km`,
+        durationText,
+        etaText,
+        summaryText: `${roadKm}km · ${durationText} · ${etaText}`
+      };
     };
 
     const badgeStyle = (tone) => {
@@ -420,13 +470,14 @@
       const slopeRatio = r.slopesTotal > 0 ? r.slopesOpen / r.slopesTotal : 0;
       const liftRatio = r.liftsTotal > 0 ? r.liftsOpen / r.liftsTotal : 0;
       const snow7d = parseFloat(r.snow7DayTotal) || 0;
+      const roadDist = r.roadKm || 999;
 
       if (!r.isSkiable) {
         const lowScore = Math.min(25, Math.round(r.snowDepth * 0.08 + snow7d * 0.4));
         let reason = "현재 슬로프 미개방";
         if (r.id === "asahidake") reason = "백컨트리·코스 불가 · 식생보호 및 로프웨이 장비 반입 금지";
-        else if (r.id === "gonjiam") reason = `반경 ${r.distanceKm}km 초근접 · 개장 임박 집중 제설 중`;
-        else if (r.id === "vivaldi") reason = `거리 ${r.distanceKm}km · 설질 보강 중(재개장 확인 필요)`;
+        else if (r.id === "gonjiam") reason = `반경 50km 내(${roadDist}km) · 개장 임박 집중 제설 중`;
+        else if (r.id === "vivaldi") reason = `${roadDist}km · 설질 보강 중(재개장 확인 필요)`;
         return { score: lowScore, reason };
       }
 
@@ -435,9 +486,9 @@
       const snowBonus = Math.min(8, Math.round(r.snowDepth / 22 + snow7d * 0.25));
       const distanceBonus =
         r.region === "국내"
-          ? r.distanceKm <= 50
+          ? roadDist <= 65
             ? 8
-            : r.distanceKm <= 150
+            : roadDist <= 195
             ? 4
             : 2
           : 0;
@@ -445,7 +496,7 @@
       const total = Math.max(40, Math.min(99, 50 + openScore + tempBonus + snowBonus + crowdInfo.bonus + distanceBonus));
 
       const reasons = [];
-      if (r.region === "국내") reasons.push(`${r.distanceKm}km`);
+      if (r.region === "국내") reasons.push(`${roadDist}km`);
       reasons.push(`내장객 ${crowdInfo.level}`);
       reasons.push(`슬로프 ${r.slopesOpen}/${r.slopesTotal}면`);
       if (r.tempTop <= -3.5) reasons.push(`정상 ${r.tempTop}°C`);
@@ -459,13 +510,18 @@
       const [selectedId, setSelectedId] = useState("jisan");
       const [weatherMap, setWeatherMap] = useState({});
       const [lastUpdated, setLastUpdated] = useState(() => new Date());
-      const [statusMsg, setStatusMsg] = useState("내 위치 기반 기상·거리 계산 중...");
+      const [statusMsg, setStatusMsg] = useState("이동 거리 및 예상 도착시간 계산 중...");
       const [isLiveOk, setIsLiveOk] = useState(false);
       const [loading, setLoading] = useState(false);
       const [justRefreshed, setJustRefreshed] = useState(false);
       const [userLoc, setUserLoc] = useState(DEFAULT_LOCATION);
       const [locStatus, setLocStatus] = useState("기본 좌표 적용됨");
       const [navNotice, setNavNotice] = useState("");
+
+      const showNavToast = useCallback((msg) => {
+        setNavNotice(msg);
+        setTimeout(() => setNavNotice(""), 4500);
+      }, []);
 
       const detectUserLocation = useCallback(() => {
         if (!navigator.geolocation) {
@@ -491,20 +547,56 @@
       }, []);
 
       const handleOpenGoogleMapsRoute = useCallback(
-        (resort) => {
+        (resort, e) => {
+          if (e) e.stopPropagation();
           const url = buildGoogleMapsDirectionsUrl(resort, userLoc);
           window.open(url, "_blank", "noopener,noreferrer");
-          setNavNotice(`${resort.name} (${resort.lat.toFixed(4)}, ${resort.lon.toFixed(4)}) 구글맵 길안내 목적지 설정 완료`);
-          setTimeout(() => setNavNotice(""), 4000);
+          showNavToast(`🗺️ [구글맵] ${resort.name} 운전 길안내 실행 완료`);
         },
-        [userLoc]
+        [userLoc, showNavToast]
+      );
+
+      const handleOpenTmapRoute = useCallback(
+        (resort, e) => {
+          if (e) e.stopPropagation();
+          const tmapScheme = buildTmapUrl(resort);
+          if (isMobileDevice()) {
+            window.location.href = tmapScheme;
+            showNavToast(`🧭 [티맵 Tmap] ${resort.name} 목적지 경로 안내를 호출합니다.`);
+          } else {
+            if (navigator.clipboard) {
+              navigator.clipboard.writeText(`${resort.name} (${resort.lat}, ${resort.lon})`).catch(() => {});
+            }
+            window.open("https://www.tmap.co.kr/", "_blank", "noopener,noreferrer");
+            showNavToast(`🧭 [티맵 Tmap] 모바일 앱에서 바로 실행됩니다. PC에서는 목적지(${resort.name})가 클립보드에 복사되었습니다.`);
+          }
+        },
+        [showNavToast]
+      );
+
+      const handleOpenKakaoNaviRoute = useCallback(
+        (resort, e) => {
+          if (e) e.stopPropagation();
+          const { appScheme, webFallback } = buildKakaoNaviUrls(resort);
+          if (isMobileDevice()) {
+            window.location.href = appScheme;
+            setTimeout(() => {
+              window.open(webFallback, "_blank", "noopener,noreferrer");
+            }, 1200);
+            showNavToast(`🟡 [카카오내비] ${resort.name} 길안내를 실행합니다.`);
+          } else {
+            window.open(webFallback, "_blank", "noopener,noreferrer");
+            showNavToast(`🟡 [카카오맵/내비] ${resort.name} 목적지 길찾기 창을 열었습니다.`);
+          }
+        },
+        [showNavToast]
       );
 
       const handleRefreshNow = useCallback(async () => {
         if (loading) return;
         setLoading(true);
         setJustRefreshed(false);
-        setStatusMsg("실시간 기온·적설·내장객 및 주간 예보 동기화 중...");
+        setStatusMsg("실시간 기온·적설·거리·도착시간 동기화 중...");
 
         try {
           const lats = RESORTS_BASE.map((r) => r.lat).join(",");
@@ -557,7 +649,7 @@
 
           setWeatherMap(nextMap);
           setIsLiveOk(true);
-          setStatusMsg("내 위치 거리 · 실시간 기상 · 내장객 혼잡도 반영 완료");
+          setStatusMsg("거리 · 이동시간 · 도착시간 · 실시간 기상 반영 완료");
         } catch (err) {
           setIsLiveOk(false);
           setStatusMsg("네트워크 지연 (상단 버튼으로 재시도)");
@@ -578,12 +670,17 @@
         return RESORTS_BASE.map((r) => {
           const w = weatherMap[r.id];
           const fallbackWeekly = buildFallback7Days(r.fallbackBase, r.topDiff);
-          const distanceKm = calcDistanceKm(userLoc.lat, userLoc.lon, r.lat, r.lon);
+          const straightKm = calcDistanceKm(userLoc.lat, userLoc.lon, r.lat, r.lon);
+          const travel = buildTravelDetails(r, straightKm, lastUpdated);
           const merged = {
             ...r,
-            distanceKm,
-            isWithin50km: distanceKm <= 50,
-            travelText: formatTravelEstimate(distanceKm, r.region),
+            distanceKm: straightKm,
+            isWithin50km: r.region === "국내" && (travel.roadKm || 999) <= 65,
+            roadKm: travel.roadKm,
+            distanceLabel: travel.distanceLabel,
+            durationText: travel.durationText,
+            etaText: travel.etaText,
+            travelText: travel.summaryText,
             tempTop: w ? w.tempTop : r.fallbackTop,
             tempBase: w ? w.tempBase : r.fallbackBase,
             windSpeed: w ? w.windSpeed : null,
@@ -607,7 +704,7 @@
       const nearby50kmResorts = useMemo(() => {
         return resorts
           .filter((r) => r.isWithin50km)
-          .sort((a, b) => Number(b.isSkiable) - Number(a.isSkiable) || a.distanceKm - b.distanceKm);
+          .sort((a, b) => Number(b.isSkiable) - Number(a.isSkiable) || (a.roadKm || 999) - (b.roadKm || 999));
       }, [resorts]);
 
       const domesticRanking = useMemo(() => {
@@ -660,6 +757,48 @@
         );
       };
 
+      const renderNaviButtons = (resort, compact = false) => {
+        const isDomestic = resort.region === "국내";
+        return (
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {isDomestic && (
+              <>
+                <button
+                  type="button"
+                  onClick={(e) => handleOpenTmapRoute(resort, e)}
+                  title={`${resort.name} 티맵(Tmap) 길안내`}
+                  className={`${
+                    compact ? "px-2 py-1 text-[11px]" : "px-2.5 py-1.5 text-xs"
+                  } rounded-lg font-bold bg-blue-500/20 hover:bg-blue-500 hover:text-white text-blue-300 border border-blue-400/50 transition`}
+                >
+                  🧭 티맵
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => handleOpenKakaoNaviRoute(resort, e)}
+                  title={`${resort.name} 카카오내비 길안내`}
+                  className={`${
+                    compact ? "px-2 py-1 text-[11px]" : "px-2.5 py-1.5 text-xs"
+                  } rounded-lg font-bold bg-amber-400/20 hover:bg-amber-400 hover:text-slate-950 text-amber-300 border border-amber-400/50 transition`}
+                >
+                  🟡 카카오내비
+                </button>
+              </>
+            )}
+            <button
+              type="button"
+              onClick={(e) => handleOpenGoogleMapsRoute(resort, e)}
+              title={`${resort.name} 구글맵 운전 길안내`}
+              className={`${
+                compact ? "px-2 py-1 text-[11px]" : "px-2.5 py-1.5 text-xs"
+              } rounded-lg font-bold bg-emerald-500/20 hover:bg-emerald-500 hover:text-slate-950 text-emerald-300 border border-emerald-400/50 transition`}
+            >
+              🗺️ 구글맵
+            </button>
+          </div>
+        );
+      };
+
       return (
         <div className="max-w-7xl mx-auto p-4 sm:p-6 space-y-6">
           {/* 상단 헤더 */}
@@ -676,7 +815,7 @@
                       : "bg-amber-500/15 text-amber-300 border-amber-500/30"
                   }`}
                 >
-                  {isLiveOk ? "● LIVE 기상·위치 연동" : "● 대기 중"}
+                  {isLiveOk ? "● LIVE 기상·거리 연동" : "● 대기 중"}
                 </span>
                 {justRefreshed && (
                   <span className="text-xs px-2.5 py-1 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/40 font-medium">
@@ -685,7 +824,7 @@
                 )}
               </div>
               <p className="text-sm text-slate-400 mt-1">
-                기준 위치: <strong className="text-sky-300">{userLoc.label}</strong> ({locStatus}) · 갱신: <strong className="text-white">{formatKoreanNow(lastUpdated)}</strong>
+                출발 기준: <strong className="text-sky-300">{userLoc.label}</strong> ({locStatus}) · 기준 시각: <strong className="text-white">{formatKoreanNow(lastUpdated)}</strong>
               </p>
             </div>
 
@@ -731,8 +870,8 @@
           </header>
 
           {navNotice && (
-            <div className="rounded-lg bg-emerald-950/50 border border-emerald-500/40 px-4 py-2.5 text-xs text-emerald-200 font-medium">
-              🗺️ {navNotice}
+            <div className="rounded-lg bg-emerald-950/60 border border-emerald-500/40 px-4 py-2.5 text-xs text-emerald-200 font-medium">
+              {navNotice}
             </div>
           )}
 
@@ -744,16 +883,17 @@
                   <span className="text-[11px] font-semibold uppercase tracking-wider text-sky-400">LOCATION-BASED DOMESTIC RANKING</span>
                   <h2 className="text-base font-bold text-white">내 위치 기준 지금 갈만한 국내 스키장 순위</h2>
                 </div>
-                <span className="text-xs text-slate-400">거리·내장객·개장률·기온 반영</span>
+                <span className="text-xs text-slate-400">거리·이동시간·내장객 반영</span>
               </div>
 
               <div className="space-y-2">
                 {domesticRanking.map((r, idx) => (
-                  <button
+                  <div
                     key={r.id}
-                    type="button"
                     onClick={() => handleSelectFromRank(r)}
-                    className={`w-full text-left p-2.5 rounded-lg border transition flex items-center justify-between gap-3 ${
+                    role="button"
+                    tabIndex={0}
+                    className={`w-full text-left p-2.5 rounded-lg border transition flex flex-col sm:flex-row sm:items-center justify-between gap-2 cursor-pointer ${
                       idx === 0 && r.isSkiable
                         ? "bg-sky-500/10 border-sky-500/40 hover:bg-sky-500/15"
                         : "bg-slate-950/60 border-slate-800/90 hover:border-slate-700"
@@ -776,19 +916,24 @@
                             내장객: {r.crowdLevel}
                           </span>
                         </div>
-                        <p className="text-xs text-slate-400 truncate mt-0.5">{r.rankReason}</p>
+                        <p className="text-xs text-slate-400 truncate mt-0.5">
+                          {r.distanceLabel} · {r.durationText} · {r.etaText}
+                        </p>
                       </div>
                     </div>
 
-                    <div className="text-right shrink-0">
-                      <div className={`text-sm font-bold ${r.isSkiable ? "text-sky-300" : "text-slate-500"}`}>
-                        {r.rankScore}점
+                    <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
+                      <div className="text-left sm:text-right">
+                        <div className={`text-sm font-bold ${r.isSkiable ? "text-sky-300" : "text-slate-500"}`}>
+                          {r.rankScore}점
+                        </div>
+                        <div className="text-[11px] text-slate-300 font-semibold">
+                          {r.distanceLabel}
+                        </div>
                       </div>
-                      <div className="text-[11px] text-slate-400">
-                        직선 {r.distanceKm}km
-                      </div>
+                      {renderNaviButtons(r, true)}
                     </div>
-                  </button>
+                  </div>
                 ))}
               </div>
             </div>
@@ -799,16 +944,17 @@
                   <span className="text-[11px] font-semibold uppercase tracking-wider text-emerald-400">HOKKAIDO RANKING</span>
                   <h2 className="text-base font-bold text-white">지금 갈만한 해외(홋카이도) 스키장 순위</h2>
                 </div>
-                <span className="text-xs text-slate-400">내장객·BC 가능 여부 반영</span>
+                <span className="text-xs text-slate-400">비행기+차량(km) 반영</span>
               </div>
 
               <div className="space-y-2">
                 {overseasRanking.map((r, idx) => (
-                  <button
+                  <div
                     key={r.id}
-                    type="button"
                     onClick={() => handleSelectFromRank(r)}
-                    className={`w-full text-left p-2.5 rounded-lg border transition flex items-center justify-between gap-3 ${
+                    role="button"
+                    tabIndex={0}
+                    className={`w-full text-left p-2.5 rounded-lg border transition flex items-center justify-between gap-2 cursor-pointer ${
                       idx === 0 && r.isSkiable
                         ? "bg-emerald-500/10 border-emerald-500/40 hover:bg-emerald-500/15"
                         : "bg-slate-950/60 border-slate-800/90 hover:border-slate-700"
@@ -826,19 +972,24 @@
                             내장객: {r.crowdLevel}
                           </span>
                         </div>
-                        <p className="text-xs text-slate-400 truncate mt-0.5">{r.rankReason}</p>
+                        <p className="text-xs text-slate-400 truncate mt-0.5">
+                          {r.distanceLabel} · {r.etaText}
+                        </p>
                       </div>
                     </div>
 
-                    <div className="text-right shrink-0">
-                      <div className={`text-sm font-bold ${r.isSkiable ? "text-emerald-300" : "text-rose-400"}`}>
-                        {r.isSkiable ? `${r.rankScore}점` : "입산불가"}
+                    <div className="flex items-center gap-2 shrink-0">
+                      <div className="text-right">
+                        <div className={`text-sm font-bold ${r.isSkiable ? "text-emerald-300" : "text-rose-400"}`}>
+                          {r.isSkiable ? `${r.rankScore}점` : "입산불가"}
+                        </div>
+                        <div className="text-[11px] text-slate-300 font-semibold">
+                          {r.distanceLabel}
+                        </div>
                       </div>
-                      <div className="text-[11px] text-slate-400">
-                        적설 {r.snowDepth}cm
-                      </div>
+                      {renderNaviButtons(r, true)}
                     </div>
-                  </button>
+                  </div>
                 ))}
               </div>
             </div>
@@ -852,7 +1003,7 @@
                   반경 50km 이내 근교 스키장 ({nearby50kmResorts.length}곳)
                 </span>
                 <span className="text-xs text-slate-400">
-                  {userLoc.label} 기준 직선거리 50km 내 리조트 자동 탐색 결과
+                  {userLoc.label} 기준 근교 리조트 자동 탐색 결과
                 </span>
               </div>
             </div>
@@ -862,12 +1013,12 @@
                 {nearby50kmResorts.map((r) => (
                   <div
                     key={r.id}
-                    className="rounded-lg bg-slate-900/90 border border-slate-800 hover:border-indigo-400/50 p-3.5 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    className="rounded-lg bg-slate-900/90 border border-slate-800 hover:border-indigo-400/50 p-3.5 transition flex flex-col justify-between gap-3"
                   >
                     <button
                       type="button"
                       onClick={() => handleSelectFromRank(r)}
-                      className="text-left space-y-1 min-w-0 flex-1"
+                      className="text-left space-y-1.5 min-w-0"
                     >
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="font-bold text-white">{r.name}</span>
@@ -875,19 +1026,27 @@
                           {r.status}
                         </span>
                       </div>
-                      <div className="text-xs text-indigo-300 font-medium">{r.travelText}</div>
                       <div className="text-xs text-slate-400">
                         정상 {r.tempTop}°C / 베이스 {r.tempBase}°C · 리프트 {r.liftsOpen}/{r.liftsTotal} · 슬로프 {r.slopesOpen}/{r.slopesTotal}
                       </div>
                     </button>
 
-                    <button
-                      type="button"
-                      onClick={() => handleOpenGoogleMapsRoute(r)}
-                      className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-400/40 transition shrink-0"
-                    >
-                      🗺️ 구글맵 길안내
-                    </button>
+                    <div className="space-y-2.5">
+                      <div className="bg-slate-950/80 px-3 py-2 rounded-lg border border-indigo-500/25 space-y-1">
+                        <div className="text-xs text-slate-200 font-semibold">
+                          📍 {r.distanceLabel}
+                        </div>
+                        <div className="flex items-center justify-between text-xs gap-2">
+                          <span className="text-sky-300 font-medium">{r.durationText}</span>
+                          <span className="text-emerald-300 font-semibold">🕒 {r.etaText}</span>
+                        </div>
+                      </div>
+
+                      <div className="pt-2 border-t border-slate-800 flex items-center justify-between gap-2">
+                        <span className="text-[11px] text-slate-400">길안내:</span>
+                        {renderNaviButtons(r, false)}
+                      </div>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -901,67 +1060,84 @@
             {visibleResorts.map((r) => {
               const active = selected?.id === r.id;
               return (
-                <button
+                <div
                   key={r.id}
-                  type="button"
                   onClick={() => setSelectedId(r.id)}
-                  className={`text-left rounded-xl p-4 border transition space-y-3 ${
+                  role="button"
+                  tabIndex={0}
+                  className={`text-left rounded-xl p-4 border transition space-y-3 cursor-pointer flex flex-col justify-between ${
                     active
                       ? "bg-slate-900 border-sky-400 ring-1 ring-sky-400/50"
                       : "bg-slate-900/70 border-slate-800 hover:border-slate-700"
                   }`}
                 >
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-xs text-slate-400">{r.areaLabel}</span>
-                        {r.isWithin50km && (
-                          <span className="text-[10px] px-1.5 py-0.2 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
-                            50km 내
-                          </span>
-                        )}
+                  <div className="space-y-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-xs text-slate-400">{r.areaLabel}</span>
+                          {r.isWithin50km && (
+                            <span className="text-[10px] px-1.5 py-0.2 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
+                              50km 내
+                            </span>
+                          )}
+                        </div>
+                        <h2 className="text-lg font-semibold text-white">{r.name}</h2>
                       </div>
-                      <h2 className="text-lg font-semibold text-white">{r.name}</h2>
+                      <span className={`text-xs px-2.5 py-1 rounded-full border whitespace-nowrap ${badgeStyle(r.statusTone)}`}>
+                        {r.status}
+                      </span>
                     </div>
-                    <span className={`text-xs px-2.5 py-1 rounded-full border whitespace-nowrap ${badgeStyle(r.statusTone)}`}>
-                      {r.status}
-                    </span>
-                  </div>
 
-                  <div className="text-xs text-slate-300 bg-slate-950/50 px-2.5 py-1.5 rounded border border-slate-800/80">
-                    📍 {r.travelText}
-                  </div>
-
-                  <div className="grid grid-cols-3 gap-2 text-xs bg-slate-950/70 p-2.5 rounded-lg border border-slate-800/80">
-                    <div>
-                      <div className="text-slate-400">정상 / 베이스</div>
-                      <div className="text-sm font-semibold text-white mt-0.5">
-                        {r.tempTop}°C / {r.tempBase}°C
+                    <div className="grid grid-cols-3 gap-2 text-xs bg-slate-950/70 p-2.5 rounded-lg border border-slate-800/80">
+                      <div>
+                        <div className="text-slate-400">정상 / 베이스</div>
+                        <div className="text-sm font-semibold text-white mt-0.5">
+                          {r.tempTop}°C / {r.tempBase}°C
+                        </div>
                       </div>
-                    </div>
-                    <div>
-                      <div className="text-slate-400">적설 (오늘 신설)</div>
-                      <div className="text-sm font-semibold text-sky-300 mt-0.5">
-                        {r.snowDepth}cm (+{r.snowToday}cm)
+                      <div>
+                        <div className="text-slate-400">적설 (오늘 신설)</div>
+                        <div className="text-sm font-semibold text-sky-300 mt-0.5">
+                          {r.snowDepth}cm (+{r.snowToday}cm)
+                        </div>
                       </div>
-                    </div>
-                    <div>
-                      <div className="text-slate-400">리프트 / 슬로프</div>
-                      <div className="text-sm font-semibold text-white mt-0.5">
-                        {r.liftsOpen}/{r.liftsTotal} · {r.slopesOpen}/{r.slopesTotal}
+                      <div>
+                        <div className="text-slate-400">리프트 / 슬로프</div>
+                        <div className="text-sm font-semibold text-white mt-0.5">
+                          {r.liftsOpen}/{r.liftsTotal} · {r.slopesOpen}/{r.slopesTotal}
+                        </div>
                       </div>
                     </div>
+
+                    <div className="flex items-center justify-between text-xs text-slate-400 gap-2">
+                      <span className={`px-2 py-0.5 rounded border ${crowdBadgeStyle(r.crowdLevel)}`}>
+                        내장객: <strong>{r.crowdLevel}</strong>
+                      </span>
+                      <span>7일 예상 강설: <strong className="text-sky-300">+{r.snow7DayTotal}cm</strong></span>
+                    </div>
+
+                    <p className="text-xs text-slate-300">{r.note}</p>
                   </div>
 
-                  <div className="flex items-center justify-between text-xs text-slate-400 gap-2">
-                    <span className={`px-2 py-0.5 rounded border ${crowdBadgeStyle(r.crowdLevel)}`}>
-                      내장객: <strong>{r.crowdLevel}</strong>
-                    </span>
-                    <span>7일 예상 강설: <strong className="text-sky-300">+{r.snow7DayTotal}cm</strong></span>
-                  </div>
+                  {/* 하단 영역: [길안내] 항목 바로 위에 거리·이동시간·도착시간 배치 */}
+                  <div className="pt-2 space-y-2.5">
+                    <div className="bg-slate-950/80 px-3 py-2 rounded-lg border border-sky-500/25 space-y-1">
+                      <div className="text-xs text-slate-200 font-semibold">
+                        📍 {r.distanceLabel}
+                      </div>
+                      <div className="flex items-center justify-between text-xs gap-2">
+                        <span className="text-sky-300 font-medium">{r.durationText}</span>
+                        <span className="text-emerald-300 font-semibold">🕒 {r.etaText}</span>
+                      </div>
+                    </div>
 
-                  <p className="text-xs text-slate-300">{r.note}</p>
-                </button>
+                    <div className="pt-2.5 border-t border-slate-800/80 flex items-center justify-between gap-2 flex-wrap">
+                      <span className="text-[11px] text-slate-400">길안내:</span>
+                      {renderNaviButtons(r, false)}
+                    </div>
+                  </div>
+                </div>
               );
             })}
           </section>
@@ -972,18 +1148,12 @@
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
                 <div>
                   <h3 className="text-xl font-bold text-white">{selected.name} 상세 현황</h3>
-                  <p className="text-sm text-slate-400">
+                  <p className="text-sm text-sky-300 font-medium mt-0.5">
                     {selected.travelText} · 설질: {selected.snowQuality}
                   </p>
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
-                  <button
-                    type="button"
-                    onClick={() => handleOpenGoogleMapsRoute(selected)}
-                    className="text-xs px-3.5 py-1.5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 border border-emerald-300 transition font-bold shadow-sm"
-                  >
-                    🗺️ 구글맵 목적지 길안내 ↗
-                  </button>
+                  {renderNaviButtons(selected, false)}
                   <span className={`text-xs px-3 py-1 rounded-full border ${crowdBadgeStyle(selected.crowdLevel)}`}>
                     내장객 상태: {selected.crowdLevel}
                   </span>
@@ -1001,7 +1171,6 @@
                 </div>
               </div>
 
-              {/* 내장객 혼잡도 상세 안내 */}
               <div className="bg-slate-950/60 rounded-lg px-4 py-3 border border-slate-800 flex flex-wrap items-center justify-between gap-2 text-sm">
                 <div className="flex items-center gap-2">
                   <span className="font-semibold text-white">현재 내장객 및 대기 현황:</span>
@@ -1012,7 +1181,6 @@
                 )}
               </div>
 
-              {/* 아사히다케 선택 시 백컨트리 입장 불가 사유 상세 경고 박스 */}
               {selected.bcRestrictionReasons && (
                 <div className="rounded-xl bg-rose-950/30 border border-rose-500/40 p-4 space-y-2">
                   <h4 className="font-bold text-rose-300 text-sm flex items-center gap-1.5">
@@ -1026,7 +1194,6 @@
                 </div>
               )}
 
-              {/* 향후 일주일 기상 및 적설 예보 */}
               <div className="bg-slate-950/70 rounded-xl p-4 border border-slate-800 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h4 className="font-semibold text-white flex items-center gap-2">
