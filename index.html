@@ -36,7 +36,6 @@
       label: "도쿄 하네다공항 (HND)"
     };
 
-    // 체류 권역 판별: "HOKKAIDO" | "MAINLAND_JP" | "KOREA"
     const getLocationZone = (lat, lon) => {
       if (typeof lat !== "number" || typeof lon !== "number") return "KOREA";
       if (lat >= 41.35 && lat <= 45.6 && lon >= 139.3 && lon <= 145.9) {
@@ -46,6 +45,630 @@
         return "MAINLAND_JP";
       }
       return "KOREA";
+    };
+
+    // 스키장 부근 구글 평점 상위 10개 식당 데이터 (좌표 · 운영시간 · 연락처 포함)
+    const RESTAURANT_TOP10_BY_RESORT = {
+      gonjiam: [
+        { rank: 1, name: "최미자소머리국밥 본점", rating: 4.4, category: "소머리국밥 · 한식", menu: "소머리국밥, 수육", hours: "07:00~19:30 (월 휴무)", phone: "031-764-0257", lat: 37.3512, lon: 127.3458, query: "곤지암 최미자소머리국밥" },
+        { rank: 2, name: "배연정소머리국밥 곤지암본점", rating: 4.3, category: "소머리국밥 · 한식", menu: "소머리국밥, 도가니수육", hours: "06:00~22:00", phone: "031-762-9767", lat: 37.3585, lon: 127.3392, query: "곤지암 배연정소머리국밥" },
+        { rank: 3, name: "궁평식당", rating: 4.4, category: "한우 · 불고기", menu: "한우불고기, 육회비빔밥", hours: "11:00~21:00", phone: "031-763-4119", lat: 37.3318, lon: 127.3125, query: "곤지암 궁평식당" },
+        { rank: 4, name: "화담숲 번천리해장국", rating: 4.3, category: "해장국 · 선지국", menu: "양평해장국, 내장탕", hours: "06:30~20:30", phone: "031-761-9982", lat: 37.3421, lon: 127.3198, query: "곤지암 번천리해장국" },
+        { rank: 5, name: "곤지암할매소머리국밥", rating: 4.2, category: "소머리국밥", menu: "특소머리국밥, 수육무침", hours: "06:00~21:30", phone: "031-761-8288", lat: 37.3528, lon: 127.3471, query: "곤지암할매소머리국밥" },
+        { rank: 6, name: "예지현 곤지암점", rating: 4.3, category: "중식 · 짬뽕", menu: "꼬막짬뽕, 탕수육", hours: "10:30~20:30", phone: "031-769-8854", lat: 37.3495, lon: 127.3435, query: "예지현 곤지암점" },
+        { rank: 7, name: "산아래", rating: 4.2, category: "보리밥 · 정식", menu: "곤드레보리밥, 도토리묵", hours: "11:00~20:00", phone: "031-762-3318", lat: 37.3265, lon: 127.3210, query: "곤지암 산아래" },
+        { rank: 8, name: "동동국수집 도척점", rating: 4.2, category: "국수 · 육전", menu: "육전비빔국수, 소고기국밥", hours: "10:30~20:00", phone: "031-763-6234", lat: 37.3248, lon: 127.3164, query: "동동국수집 도척점" },
+        { rank: 9, name: "라그로또 (곤지암리조트)", rating: 4.2, category: "이탈리안 · 양식", menu: "화덕피자, 스테이크, 파스타", hours: "11:30~21:30", phone: "031-8026-5480", lat: 37.3376, lon: 127.2949, query: "곤지암리조트 라그로또" },
+        { rank: 10, name: "담하 (곤지암리조트)", rating: 4.1, category: "한식 정찬", menu: "한우구이, 영양돌솥밥", hours: "11:30~21:30", phone: "031-8026-5470", lat: 37.3372, lon: 127.2942, query: "곤지암리조트 담하" }
+      ],
+      jisan: [
+        { rank: 1, name: "청목한정식", rating: 4.4, category: "이천쌀밥 한정식", menu: "이천쌀밥정식, 간장게장", hours: "10:50~21:00", phone: "031-634-5414", lat: 37.2698, lon: 127.4192, query: "이천 청목한정식" },
+        { rank: 2, name: "임금님쌀밥집", rating: 4.3, category: "이천쌀밥 정식", menu: "임금님정식, 보리굴비", hours: "10:30~21:00", phone: "031-632-3646", lat: 37.2715, lon: 127.4210, query: "이천 임금님쌀밥집" },
+        { rank: 3, name: "나랏님 이천쌀밥", rating: 4.3, category: "이천쌀밥 정식", menu: "나랏님정식, 불고기", hours: "11:00~21:00", phone: "031-636-9900", lat: 37.2708, lon: 127.4235, query: "나랏님 이천쌀밥" },
+        { rank: 4, name: "용인백암순대 풍성식당", rating: 4.3, category: "순대국 · 머리고기", menu: "백암순대국, 모듬순대", hours: "08:00~20:30", phone: "031-332-4636", lat: 37.1652, lon: 127.3728, query: "백암 풍성식당" },
+        { rank: 5, name: "제일식당 (백암순대)", rating: 4.3, category: "순대국 · 수육", menu: "토종순대국, 암뽕수육", hours: "07:00~21:00", phone: "031-332-4608", lat: 37.1648, lon: 127.3735, query: "용인 백암 제일식당" },
+        { rank: 6, name: "거궁 이천본점", rating: 4.3, category: "한정식 · 솥밥", menu: "거궁정식, 갈비찜", hours: "11:00~21:30", phone: "031-637-1112", lat: 37.2742, lon: 127.4312, query: "거궁 이천본점" },
+        { rank: 7, name: "돌솥밥시골밥상", rating: 4.2, category: "한정식", menu: "돌솥쌀밥정식, 제육볶음", hours: "10:30~20:30", phone: "031-633-8825", lat: 37.2685, lon: 127.4175, query: "이천 돌솥밥시골밥상" },
+        { rank: 8, name: "지산두부마을", rating: 4.2, category: "두부요리 · 전골", menu: "손두부전골, 청국장", hours: "09:30~21:00", phone: "031-638-2580", lat: 37.2241, lon: 127.3522, query: "지산리조트 두부마을" },
+        { rank: 9, name: "덕평소고기국밥", rating: 4.2, category: "국밥 · 해장국", menu: "한우소고기국밥", hours: "06:00~22:00", phone: "031-638-7220", lat: 37.2435, lon: 127.3785, query: "덕평소고기국밥" },
+        { rank: 10, name: "양평신내서울해장국 마장점", rating: 4.1, category: "해장국", menu: "해내탕, 선지해장국", hours: "06:00~21:30", phone: "031-638-8890", lat: 37.2498, lon: 127.3692, query: "양평신내서울해장국 이천 마장" }
+      ],
+      yongpyong: [
+        { rank: 1, name: "납작식당", rating: 4.4, category: "오삼불고기 · 한식", menu: "오삼불고기, 볶음밥", hours: "10:00~20:30 (수 휴무)", phone: "033-335-5477", lat: 37.6712, lon: 128.7068, query: "평창 횡계 납작식당" },
+        { rank: 2, name: "황태회관", rating: 4.4, category: "황태요리 전문", menu: "황태구이, 황태해장국", hours: "07:00~20:30", phone: "033-335-5795", lat: 37.6745, lon: 128.7121, query: "평창 황태회관" },
+        { rank: 3, name: "도암식당", rating: 4.3, category: "오삼불고기", menu: "오삼불고기, 된장찌개", hours: "10:00~21:00", phone: "033-335-5757", lat: 37.6708, lon: 128.7059, query: "횡계 도암식당" },
+        { rank: 4, name: "대관령한우타운", rating: 4.4, category: "한우 숯불구이", menu: "대관령한우 등심, 육회", hours: "11:00~21:30", phone: "033-336-2151", lat: 37.6728, lon: 128.7089, query: "대관령한우타운 횡계" },
+        { rank: 5, name: "용평회관", rating: 4.3, category: "한우 · 불고기", menu: "한우등심, 한우불고기", hours: "10:30~21:30", phone: "033-335-5252", lat: 37.6695, lon: 128.7024, query: "평창 용평회관" },
+        { rank: 6, name: "부림식당", rating: 4.3, category: "황태 · 산채정식", menu: "황태구이정식, 더덕구이", hours: "08:00~20:30", phone: "033-335-7576", lat: 37.6736, lon: 128.7105, query: "횡계 부림식당" },
+        { rank: 7, name: "고향이야기", rating: 4.3, category: "곤드레밥 · 한식", menu: "곤드레돌솥밥, 황태구이", hours: "09:00~20:30", phone: "033-335-5430", lat: 37.6752, lon: 128.7145, query: "대관령 고향이야기" },
+        { rank: 8, name: "진태원", rating: 4.3, category: "중식 · 탕수육", menu: "찹쌀탕수육, 짬뽕", hours: "11:00~19:30 (월 휴무)", phone: "033-335-5567", lat: 37.6721, lon: 128.7078, query: "횡계 진태원" },
+        { rank: 9, name: "대관령숯불회관", rating: 4.2, category: "한우 · 삼겹살", menu: "한우특수부위, 된장국수", hours: "11:00~22:00", phone: "033-335-5360", lat: 37.6715, lon: 128.7062, query: "대관령숯불회관" },
+        { rank: 10, name: "찰스네통닭", rating: 4.2, category: "치킨 · 야식", menu: "후라이드, 마늘간장치킨", hours: "15:00~01:00", phone: "033-336-9282", lat: 37.6705, lon: 128.7051, query: "횡계 찰스네통닭" }
+      ],
+      high1: [
+        { rank: 1, name: "메밀촌막국수", rating: 4.4, category: "막국수 · 수육", menu: "물막국수, 수육, 메밀전병", hours: "10:30~20:00", phone: "033-591-3939", lat: 37.2248, lon: 128.8212, query: "정선 사북 메밀촌막국수" },
+        { rank: 2, name: "전원숯불갈비", rating: 4.4, category: "돼지갈비 · 한우", menu: "수제돼지갈비, 한우등심", hours: "12:00~22:30", phone: "033-591-5853", lat: 37.2265, lon: 128.8245, query: "사북 전원숯불갈비" },
+        { rank: 3, name: "사북한우실비식당", rating: 4.3, category: "연탄 한우구이", menu: "한우갈비살, 안창살", hours: "11:30~22:30", phone: "033-592-4550", lat: 37.2271, lon: 128.8258, query: "사북한우실비식당" },
+        { rank: 4, name: "함백산돌솥밥", rating: 4.3, category: "곤드레 돌솥밥", menu: "곤드레돌솥밥, 제육볶음", hours: "08:30~20:30", phone: "033-592-5588", lat: 37.2112, lon: 128.8754, query: "정선 함백산돌솥밥" },
+        { rank: 5, name: "태백닭갈비 (사북점)", rating: 4.3, category: "물닭갈비", menu: "태백식 물닭갈비, 우동사리", hours: "11:00~22:00", phone: "033-591-8992", lat: 37.2259, lon: 128.8239, query: "사북 태백닭갈비" },
+        { rank: 6, name: "황소실비식당", rating: 4.3, category: "한우 연탄구이", menu: "한우모듬, 된장찌개", hours: "11:00~22:30", phone: "033-591-3348", lat: 37.2278, lon: 128.8265, query: "사북 황소실비식당" },
+        { rank: 7, name: "고한구공탄시장 먹거리", rating: 4.2, category: "시장 · 연탄구이", menu: "연탄삼겹살, 올챙이국수", hours: "11:00~22:00", phone: "033-591-9091", lat: 37.2045, lon: 128.8562, query: "고한구공탄시장" },
+        { rank: 8, name: "만항재할매닭집", rating: 4.3, category: "백숙 · 닭볶음탕", menu: "능이토종백숙, 닭볶음탕", hours: "10:00~20:00", phone: "033-591-5654", lat: 37.1652, lon: 128.8915, query: "정선 만항재할매닭집" },
+        { rank: 9, name: "동박골식당", rating: 4.2, category: "곤드레밥 · 한식", menu: "곤드레나물밥, 감자옹심이", hours: "09:00~21:00", phone: "033-591-2230", lat: 37.2282, lon: 128.8271, query: "정선 동박골식당" },
+        { rank: 10, name: "운암정 (하이원리조트)", rating: 4.2, category: "전통 한식 · 카페", menu: "한우불고기정식, 전통차", hours: "11:00~21:00", phone: "033-590-7631", lat: 37.2085, lon: 128.8382, query: "하이원리조트 운암정" }
+      ],
+      vivaldi: [
+        { rank: 1, name: "홍천원조화로구이", rating: 4.4, category: "고추장 화로구이", menu: "고추장삼겹살, 더덕구이", hours: "10:30~21:30", phone: "033-435-8959", lat: 37.6682, lon: 127.7145, query: "홍천원조화로구이" },
+        { rank: 2, name: "양지말화로구이 본점", rating: 4.3, category: "화로구이 전문", menu: "고추장화로구이, 메밀막국수", hours: "10:30~21:00", phone: "033-435-7533", lat: 37.6745, lon: 127.7521, query: "홍천 양지말화로구이" },
+        { rank: 3, name: "두메산골", rating: 4.3, category: "토종닭 · 한식", menu: "닭볶음탕, 감자전, 도토리묵", hours: "10:00~21:00", phone: "033-434-7752", lat: 37.6512, lon: 127.6945, query: "비발디파크 두메산골" },
+        { rank: 4, name: "장원막국수", rating: 4.4, category: "막국수 · 편육", menu: "비빔막국수, 수육편육", hours: "10:30~19:30", phone: "033-435-5855", lat: 37.6912, lon: 127.8785, query: "홍천 장원막국수" },
+        { rank: 5, name: "대명산골순두부", rating: 4.3, category: "순두부 · 황태", menu: "초당순두부, 황태해장국", hours: "07:30~21:00", phone: "033-434-3438", lat: 37.6498, lon: 127.6912, query: "비발디파크 대명산골순두부" },
+        { rank: 6, name: "팔봉산감자옹심이", rating: 4.2, category: "강원 향토음식", menu: "감자옹심이, 메밀전병", hours: "10:00~20:00", phone: "033-434-9944", lat: 37.6845, lon: 127.7021, query: "홍천 팔봉산감자옹심이" },
+        { rank: 7, name: "춘천통나무집닭갈비 (홍천)", rating: 4.2, category: "철판 닭갈비", menu: "원조닭갈비, 볶음밥", hours: "10:30~21:30", phone: "033-434-9233", lat: 37.6582, lon: 127.7058, query: "비발디파크 닭갈비" },
+        { rank: 8, name: "가마솥손두부", rating: 4.2, category: "두부전골", menu: "버섯두부전골, 모두부", hours: "08:00~20:30", phone: "033-434-8252", lat: 37.6545, lon: 127.6982, query: "홍천 서면 가마솥손두부" },
+        { rank: 9, name: "청국장과보리밥", rating: 4.2, category: "한식 · 청국장", menu: "시골청국장, 보리밥정식", hours: "09:00~20:30", phone: "033-434-5521", lat: 37.6558, lon: 127.7012, query: "비발디파크 청국장과보리밥" },
+        { rank: 10, name: "식객 (소노펠리체)", rating: 4.1, category: "한우 · 한식", menu: "한우등심구이, 갈비탕", hours: "11:30~21:30", phone: "033-439-7435", lat: 37.6462, lon: 127.6835, query: "소노펠리체 식객" }
+      ],
+      niseko: [
+        { rank: 1, name: "Rakuichi Soba (楽一そば)", rating: 4.8, category: "수타 소바 · 가이세키", menu: "수타 자루소바, 오리소바", hours: "11:30~14:30 / 저녁 예약제", phone: "0136-58-3170", lat: 42.8452, lon: 140.6658, query: "Rakuichi Soba Niseko" },
+        { rank: 2, name: "Bang Bang (バンバン)", rating: 4.6, category: "야키토리 · 이자카야", menu: "숯불 닭꼬치, 징기스칸", hours: "17:00~22:30", phone: "0136-22-4292", lat: 42.8598, lon: 140.7035, query: "Bang Bang Niseko Hirafu" },
+        { rank: 3, name: "Niseko Ramen Kazahana", rating: 4.5, category: "홋카이도 라멘", menu: "감자폼 미소라멘, 교자", hours: "11:30~21:30", phone: "0136-23-3444", lat: 42.8585, lon: 140.7042, query: "Niseko Ramen Kazahana" },
+        { rank: 4, name: "Tsubara Tsubara", rating: 4.6, category: "스프 카레", menu: "치킨 야채 스프카레", hours: "11:30~20:30", phone: "0136-23-1116", lat: 42.8562, lon: 140.7058, query: "Tsubara Tsubara Niseko" },
+        { rank: 5, name: "Afuri Niseko", rating: 4.4, category: "유자 시오 라멘", menu: "유자시오라멘, 차슈동", hours: "11:00~22:00", phone: "0136-55-6455", lat: 42.8602, lon: 140.7028, query: "Afuri Niseko" },
+        { rank: 6, name: "Rin (凛)", rating: 4.6, category: "이자카야 · 해산물", menu: "홋카이도 사시미, 게요리", hours: "17:30~23:00", phone: "0136-22-0303", lat: 42.8592, lon: 140.7048, query: "Izakaya Rin Niseko" },
+        { rank: 7, name: "Kamimura (カミムラ)", rating: 4.6, category: "프렌치 파인다이닝", menu: "홋카이도 제철 테이스팅 코스", hours: "18:00~22:00 (예약제)", phone: "0136-21-2288", lat: 42.8605, lon: 140.7019, query: "Kamimura Niseko" },
+        { rank: 8, name: "Ezo Seafoods Oyster Bar", rating: 4.6, category: "해산물 · 굴 바", menu: "앗케시 생굴, 털게, 스시", hours: "17:00~22:00", phone: "0136-21-5222", lat: 42.8575, lon: 140.7065, query: "Ezo Seafoods Niseko" },
+        { rank: 9, name: "Teuchi-Soba Ichimura", rating: 4.5, category: "수타 소바", menu: "텐푸라 소바, 냉소바", hours: "11:00~15:30", phone: "0136-23-0603", lat: 42.8648, lon: 140.7185, query: "Teuchi Soba Ichimura Niseko" },
+        { rank: 10, name: "Niseko Pizza", rating: 4.4, category: "화덕 피자 · 이탈리안", menu: "마르게리타, 홋카이도 치즈피자", hours: "12:00~22:00", phone: "0136-55-5553", lat: 42.8595, lon: 140.7032, query: "Niseko Pizza Hirafu" }
+      ],
+      rusutsu: [
+        { rank: 1, name: "Rodeo Drive (ロデオドライブ)", rating: 4.6, category: "함바그 · 스테이크", menu: "루스츠산 돼지 함바그, 스테이크", hours: "11:30~21:00", phone: "0136-46-3228", lat: 42.7521, lon: 140.8995, query: "Rodeo Drive Rusutsu" },
+        { rank: 2, name: "Ramen Kazahana Rusutsu", rating: 4.5, category: "미소 라멘", menu: "진한 미소라멘, 카라아게", hours: "11:30~21:30", phone: "0136-55-8622", lat: 42.7515, lon: 140.9002, query: "Kazahana Rusutsu" },
+        { rank: 3, name: "Daniel Street", rating: 4.5, category: "스테이크 · 양식", menu: "홋카이도산 와규 스테이크", hours: "17:00~22:00", phone: "0136-46-2258", lat: 42.7528, lon: 140.8988, query: "Daniel Street Rusutsu" },
+        { rank: 4, name: "Izakaya Pirateman", rating: 4.5, category: "이자카야 · 해산물", menu: "해산물 나베, 야키토리", hours: "17:00~22:30", phone: "0136-46-3838", lat: 42.7535, lon: 140.8975, query: "Izakaya Pirateman Rusutsu" },
+        { rank: 5, name: "Yotei (羊蹄)", rating: 4.4, category: "징기스칸 · 야키니쿠", menu: "생양고기 징기스칸, 와규", hours: "17:00~21:30", phone: "0136-46-3111", lat: 42.7488, lon: 140.9032, query: "Yotei Rusutsu Resort" },
+        { rank: 6, name: "Sekka (雪花)", rating: 4.5, category: "스시 · 일식", menu: "홋카이도 오마카세 스시", hours: "17:30~21:30", phone: "0136-46-2111", lat: 42.7465, lon: 140.9052, query: "Sekka Westin Rusutsu" },
+        { rank: 7, name: "Kakashi (かかし)", rating: 4.4, category: "이자카야 · 가정식", menu: "가라아게, 덮밥, 생맥주", hours: "17:00~22:30", phone: "0136-46-3111", lat: 42.7485, lon: 140.9038, query: "Kakashi Rusutsu" },
+        { rank: 8, name: "Niseko Pizza Rusutsu", rating: 4.4, category: "화덕 피자", menu: "수제 화덕피자, 파스타", hours: "12:00~21:30", phone: "0136-55-8288", lat: 42.7518, lon: 140.9008, query: "Niseko Pizza Rusutsu" },
+        { rank: 9, name: "Kitsune (きつね)", rating: 4.3, category: "우동 · 덮밥", menu: "키츠네우동, 가츠동", hours: "11:00~20:30", phone: "0136-46-3111", lat: 42.7512, lon: 140.9012, query: "Kitsune Rusutsu" },
+        { rank: 10, name: "Octoberfest (리조트 뷔페)", rating: 4.2, category: "홋카이도 뷔페", menu: "대게, 해산물 덮밥, 스테이크", hours: "07:00~09:30 / 17:30~21:00", phone: "0136-46-3111", lat: 42.7491, lon: 140.9029, query: "Octoberfest Rusutsu" }
+      ],
+      teine: [
+        { rank: 1, name: "Soba Kiri Kuro (そば切り黒)", rating: 4.5, category: "수타 소바", menu: "니하치 소바, 새우튀김", hours: "11:30~15:00 / 17:30~20:30", phone: "011-688-5896", lat: 43.1185, lon: 141.2421, query: "そば切り黒 手稲" },
+        { rank: 2, name: "Soup Curry King Teine", rating: 4.4, category: "스프 카레", menu: "치킨 야채 스프카레", hours: "11:30~21:30", phone: "011-688-7730", lat: 43.1215, lon: 141.2465, query: "Soup Curry King Teine" },
+        { rank: 3, name: "Teine Ramen Sora", rating: 4.3, category: "삿포로 미소라멘", menu: "야키미소 라멘, 차슈", hours: "11:00~22:00", phone: "011-685-8820", lat: 43.1202, lon: 141.2442, query: "手稲 ラーメン" },
+        { rank: 4, name: "Toriton Teine (トリトン手稲店)", rating: 4.5, category: "회전초밥 (홋카이도 3대)", menu: "성게, 연어알, 활가리비 초밥", hours: "11:00~22:00", phone: "011-688-5588", lat: 43.1125, lon: 141.2612, query: "回転寿しトリトン 手稲店" },
+        { rank: 5, name: "Jingisukan Matsuo Teine", rating: 4.3, category: "징기스칸 양고기", menu: "특상 램 징기스칸", hours: "11:30~22:00", phone: "011-681-2989", lat: 43.1198, lon: 141.2458, query: "松尾ジンギスカン 手稲" },
+        { rank: 6, name: "Bikkuri Donkey Teine", rating: 4.2, category: "함바그 스테이크", menu: "치즈버그 디쉬", hours: "08:00~02:00", phone: "011-699-1011", lat: 43.1142, lon: 141.2585, query: "びっくりドンキー 手稲" },
+        { rank: 7, name: "Udon Tei Teine", rating: 4.3, category: "사누키 우동 · 텐푸라", menu: "붓카케 우동, 닭튀김", hours: "11:00~20:30", phone: "011-684-3120", lat: 43.1210, lon: 141.2435, query: "手稲 うどん" },
+        { rank: 8, name: "Izakaya Uoichi Teine", rating: 4.3, category: "해산물 이자카야", menu: "모듬 사시미, 구운 임연수어", hours: "17:00~23:30", phone: "011-685-1155", lat: 43.1222, lon: 141.2448, query: "手稲駅 居酒屋 魚一" },
+        { rank: 9, name: "Kaisen-don Otaru Zenibako", rating: 4.4, category: "카이센동 (해산물덮밥)", menu: "성게·연어·게살 삼색동", hours: "10:30~18:00", phone: "0134-62-5540", lat: 43.1425, lon: 141.1582, query: "銭函 海鮮丼" },
+        { rank: 10, name: "Shiroi Koibito Park Cafe", rating: 4.3, category: "디저트 · 카레", menu: "홋카이도 콘스프, 소프트아이스크림", hours: "10:00~17:30", phone: "011-666-1481", lat: 43.0886, lon: 141.2708, query: "白い恋人パーク" }
+      ],
+      kiroro: [
+        { rank: 1, name: "Alla Moda (알라 모다)", rating: 4.4, category: "이탈리안 파인다이닝", menu: "홋카이도 해산물 파스타, 와규", hours: "17:30~21:30", phone: "0135-34-7111", lat: 43.0732, lon: 140.9858, query: "Alla Moda Kiroro" },
+        { rank: 2, name: "Fuga (風雅 - 스시/가이세키)", rating: 4.4, category: "스시 · 일식", menu: "오타루 직송 스시, 스키야키", hours: "17:30~21:30", phone: "0135-34-7111", lat: 43.0735, lon: 140.9862, query: "Fuga Kiroro Resort" },
+        { rank: 3, name: "Otaru Masazushi (おたる政寿司)", rating: 4.4, category: "스시 명가 (오타루)", menu: "오타루 스시 세트, 우니", hours: "11:00~15:00 / 17:00~21:00", phone: "0134-23-0011", lat: 43.1952, lon: 141.0018, query: "おたる政寿司 本店" },
+        { rank: 4, name: "Wagyu Yakiniku Yotei", rating: 4.3, category: "와규 야키니쿠", menu: "홋카이도 흑모와규, 징기스칸", hours: "17:00~21:30", phone: "0135-34-7111", lat: 43.0725, lon: 140.9848, query: "Kiroro Yakiniku" },
+        { rank: 5, name: "Kukaku (공각 - 라멘)", rating: 4.3, category: "미소 · 소유 라멘", menu: "홋카이도 버터콘 미소라멘", hours: "11:00~21:00", phone: "0135-34-7111", lat: 43.0729, lon: 140.9851, query: "Kiroro Ramen" },
+        { rank: 6, name: "Otaru Naruto Honten (若鶏時代なると)", rating: 4.4, category: "영계 반마리 튀김", menu: "와카도리 반마리 튀김 정식", hours: "11:00~21:00", phone: "0134-32-3280", lat: 43.1985, lon: 140.9912, query: "若鶏時代なると 本店 小樽" },
+        { rank: 7, name: "Kaisen-ya Sawazaki Suisan", rating: 4.5, category: "카이센동 (오타루 운하)", menu: "우니·이쿠라·게살 덮밥", hours: "10:00~18:00", phone: "0134-22-0303", lat: 43.1982, lon: 141.0025, query: "沢崎水産 海鮮食堂 小樽" },
+        { rank: 8, name: "Akaigawa Mountain Village Cafe", rating: 4.4, category: "수제 버거 · 카레", menu: "아카이가와 돼지고기 카츠카레", hours: "11:00~17:30", phone: "0135-34-6622", lat: 43.0842, lon: 140.8245, query: "赤井川村 カフェ レストラン" },
+        { rank: 9, name: "Waraku Kaiten Sushi Otaru", rating: 4.3, category: "회전초밥", menu: "홋카이도 제철 초밥", hours: "11:00~22:00", phone: "0134-24-0011", lat: 43.1968, lon: 141.0038, query: "回転寿司 和楽 小樽店" },
+        { rank: 10, name: "LeTAO Pathos (르타오 파토스)", rating: 4.5, category: "양식 · 치즈케이크", menu: "오므라이스, 더블프로마쥬", hours: "09:00~18:00", phone: "0134-31-4500", lat: 43.1938, lon: 141.0065, query: "ルタオ パトス 小樽" }
+      ],
+      asahidake: [
+        { rank: 1, name: "Sugatami Shokudo (姿見食堂)", rating: 4.2, category: "로프웨이 산록역 식당", menu: "아사히카와 라멘, 카츠카레", hours: "10:30~15:00", phone: "0166-68-9111", lat: 43.6533, lon: 142.7969, query: "旭岳ロープウェイ 姿見食堂" },
+        { rank: 2, name: "Bear Monte Restaurant", rating: 4.3, category: "홋카이도 뷔페 · 양식", menu: "홋카이도 제철 일·양식", hours: "11:30~14:00 / 18:00~20:30", phone: "0166-97-2325", lat: 43.6525, lon: 142.7952, query: "ホテルベアモンテ 旭岳" },
+        { rank: 3, name: "La Vista Daisetsuzan", rating: 4.5, category: "프렌치 · 가이세키", menu: "홋카이도 식재료 코스요리", hours: "17:30~21:00 (예약 우선)", phone: "0166-97-2323", lat: 43.6498, lon: 142.7895, query: "ラビスタ大雪山" },
+        { rank: 4, name: "Yukomanso Dining", rating: 4.3, category: "온천 료칸 가이세키", menu: "에조사슴 스테이크, 냄비요리", hours: "12:00~14:00 / 18:00~20:30", phone: "0166-97-2101", lat: 43.6512, lon: 142.7938, query: "湯元 湧駒荘 旭岳" },
+        { rank: 5, name: "Higashikawa Rice Cafe Zen", rating: 4.5, category: "히가시카와 쌀밥 정식", menu: "가마솥밥, 제철 반찬 정식", hours: "11:00~16:00", phone: "0166-82-5580", lat: 43.6985, lon: 142.5082, query: "東川町 ランチ ご飯" },
+        { rank: 6, name: "Ramen Santoka Asahikawa Honten", rating: 4.3, category: "아사히카와 라멘 본점", menu: "시오라멘, 토로니쿠 차슈", hours: "11:00~21:30", phone: "0166-25-3401", lat: 43.7632, lon: 142.3588, query: "らーめん山頭火 旭川本店" },
+        { rank: 7, name: "Jingisukan Daikokuya (大黒屋)", rating: 4.6, category: "징기스칸 최고 인기점", menu: "생램 숄더, 허브 양고기", hours: "17:00~23:00", phone: "0166-25-2424", lat: 43.7675, lon: 142.3595, query: "成吉思汗 大黒屋 旭川" },
+        { rank: 8, name: "Baikohken Asahikawa Honten", rating: 4.3, category: "아사히카와 소유라멘", menu: "소유라멘, 대왕 멘마", hours: "11:00~20:30", phone: "0166-24-4575", lat: 43.7658, lon: 142.3592, query: "旭川ラーメン 梅光軒 本店" },
+        { rank: 9, name: "Kappo Umezo (割烹 うめ笹)", rating: 4.5, category: "해산물 · 일식", menu: "홋카이도 모듬 사시미, 게요리", hours: "17:00~22:30", phone: "0166-23-8820", lat: 43.7668, lon: 142.3605, query: "旭川 割烹" },
+        { rank: 10, name: "Kitano Fujiyama", rating: 4.4, category: "스프 카레 · 양식", menu: "홋카이도 야채 치킨 스프카레", hours: "11:30~20:00", phone: "0166-82-4410", lat: 43.7012, lon: 142.5115, query: "東川町 スープカレー" }
+      ],
+      happoone: [
+        { rank: 1, name: "Blizzard (ブリザード)", rating: 4.6, category: "나폴리 화덕피자 · 파스타", menu: "비스마르크 피자, 와규 라구", hours: "11:30~14:30 / 17:30~21:30", phone: "0261-72-3535", lat: 36.7012, lon: 137.8415, query: "Blizzard Hakuba" },
+        { rank: 2, name: "Sounds Like Cafe", rating: 4.6, category: "수제 버거 · 브런치", menu: "하쿠바 베이컨 치즈버거, 플랫화이트", hours: "08:00~17:00", phone: "0261-72-2040", lat: 36.6885, lon: 137.8428, query: "Sounds Like Cafe Hakuba" },
+        { rank: 3, name: "Kikyo-ya (桔梗屋)", rating: 4.6, category: "스시 · 이자카야", menu: "모듬 스시, 신슈 사케, 튀김", hours: "17:30~22:30", phone: "0261-72-3633", lat: 36.7025, lon: 137.8432, query: "Kikyoya Hakuba" },
+        { rank: 4, name: "Hie Izakaya (稗)", rating: 4.6, category: "창작 이자카야", menu: "신슈 연어, 로컬 채소 구이", hours: "17:30~22:30", phone: "0261-85-0323", lat: 36.6879, lon: 137.8421, query: "Hie Izakaya Hakuba" },
+        { rank: 5, name: "Ohyokkuri (おひょっくり)", rating: 4.5, category: "신슈 향토 전골", menu: "오홋쿠리 수제비 전골, 산채", hours: "11:30~14:30 / 17:30~21:30", phone: "0261-72-2245", lat: 36.7008, lon: 137.8422, query: "Ohyokkuri Hakuba" },
+        { rank: 6, name: "Marukame (まるかめ)", rating: 4.5, category: "신슈 소바 · 돈카츠", menu: "수타 소바, 신슈 SPF 돈카츠", hours: "11:30~14:30 / 17:30~21:00", phone: "0261-72-2114", lat: 36.7018, lon: 137.8395, query: "Marukame Hakuba" },
+        { rank: 7, name: "Mimi's Restaurant & Bar", rating: 4.6, category: "이탈리안 · 파인다이닝", menu: "신슈 와규 스테이크, 수제 파스타", hours: "17:30~22:00", phone: "0261-72-3280", lat: 36.7058, lon: 137.8365, query: "Mimis Restaurant Hakuba" },
+        { rank: 8, name: "Maeda (まえだ)", rating: 4.5, category: "이자카야 · 꼬치구이", menu: "야키토리, 오뎅, 가라아게", hours: "17:30~23:00", phone: "0261-72-4155", lat: 36.7015, lon: 137.8408, query: "Izakaya Maeda Hakuba" },
+        { rank: 9, name: "Ramen Takahashi (らーめん高橋)", rating: 4.4, category: "신슈 미소 라멘", menu: "진한 미소라멘, 차슈동", hours: "11:30~21:30", phone: "0261-85-2345", lat: 36.7021, lon: 137.8388, query: "Ramen Takahashi Hakuba" },
+        { rank: 10, name: "Pilar (ピラール - 정상 전망)", rating: 4.5, category: "프렌치 비스트로", menu: "우사기다이라 설산 뷰 런치", hours: "10:00~15:30", phone: "0261-72-3150", lat: 36.7015, lon: 137.8195, query: "Pilar Hakuba Happo" }
+      ],
+      goryu: [
+        { rank: 1, name: "Sobadokoro Riki (そば処 りき)", rating: 4.5, category: "신슈 소바", menu: "수타 자루소바, 산채 텐푸라", hours: "11:00~15:00", phone: "0261-75-2135", lat: 36.6638, lon: 137.8352, query: "そば処 りき 白馬五竜" },
+        { rank: 2, name: "Yakiniku Miyama (焼肉 深山)", rating: 4.6, category: "신슈 와규 야키니쿠", menu: "신슈 프리미엄 와규, 우설", hours: "17:00~22:00", phone: "0261-75-2929", lat: 36.6645, lon: 137.8385, query: "焼肉 深山 白馬" },
+        { rank: 3, name: "Izakaya Kaz (居酒屋 カズ)", rating: 4.6, category: "이자카야 · 일식", menu: "신슈 연어 사시미, 야키토리", hours: "17:30~22:30", phone: "0261-75-3880", lat: 36.6652, lon: 137.8398, query: "Izakaya Kaz Hakuba Goryu" },
+        { rank: 4, name: "Canada-Tei (カナダ亭)", rating: 4.4, category: "양식 · 함바그", menu: "데미그라스 함바그, 카츠카레", hours: "11:30~14:30 / 17:30~21:00", phone: "0261-75-2485", lat: 36.6635, lon: 137.8365, query: "カナダ亭 白馬" },
+        { rank: 5, name: "Halal Kebab & Curry Goryu", rating: 4.5, category: "인도 카레 · 난", menu: "버터치킨 카레, 치즈난", hours: "10:30~19:00", phone: "0261-75-2101", lat: 36.6632, lon: 137.8328, query: "Hakuba Goryu Escal Plaza Curry" },
+        { rank: 6, name: "Bistro & Bar Kamoshika", rating: 4.5, category: "비스트로 · 와인", menu: "나가노 와인, 수제 소시지", hours: "17:00~23:00", phone: "0261-85-4120", lat: 36.6661, lon: 137.8405, query: "Bistro Kamoshika Hakuba" },
+        { rank: 7, name: "Ramen Minami (ラーメン南)", rating: 4.3, category: "라멘 · 교자", menu: "신슈 미소라멘, 야키교자", hours: "11:30~21:00", phone: "0261-75-3310", lat: 36.6641, lon: 137.8372, query: "白馬五竜 ラーメン" },
+        { rank: 8, name: "Mon Pigeon (モンピジョン)", rating: 4.5, category: "프렌치 가정식", menu: "비프 스튜, 치즈 퐁듀", hours: "17:30~21:30", phone: "0261-72-5588", lat: 36.6785, lon: 137.8412, query: "Mon Pigeon Hakuba" },
+        { rank: 9, name: "Teppan Dining Kobeya", rating: 4.5, category: "철판구이 · 오코노미야키", menu: "와규 스테이크, 히로시마풍 오코노미야키", hours: "17:00~22:00", phone: "0261-85-0588", lat: 36.6852, lon: 137.8435, query: "Teppan Dining Kobeya Hakuba" },
+        { rank: 10, name: "Yogorino Cafe Goryu", rating: 4.4, category: "젤라또 · 크레페", menu: "요거트 젤라또, 티라미수", hours: "09:30~17:00", phone: "0261-75-2101", lat: 36.6630, lon: 137.8326, query: "Yogorino Hakuba Goryu" }
+      ],
+      hakuba47: [
+        { rank: 1, name: "Luis (ルイス - 화덕피자)", rating: 4.6, category: "장작 화덕피자", menu: "마르게리타, 콰트로 포르마지", hours: "10:30~15:30", phone: "0261-75-3533", lat: 36.6791, lon: 137.8269, query: "Hakuba47 Pizza Luis" },
+        { rank: 2, name: "Sounds Like Cafe", rating: 4.6, category: "수제 버거 · 스페셜티커피", menu: "더블 치즈버거, 에그베네딕트", hours: "08:00~17:00", phone: "0261-72-2040", lat: 36.6885, lon: 137.8428, query: "Sounds Like Cafe Hakuba" },
+        { rank: 3, name: "Hie Izakaya (稗)", rating: 4.6, category: "창작 일식 이자카야", menu: "제철 생선구이, 신슈 사케", hours: "17:30~22:30", phone: "0261-85-0323", lat: 36.6879, lon: 137.8421, query: "Hie Izakaya Hakuba" },
+        { rank: 4, name: "Penguin Cafe Hakuba", rating: 4.6, category: "멕시칸 · 타코", menu: "비프 부리또, 나초, 수제맥주", hours: "11:30~22:00", phone: "0261-85-2150", lat: 36.6882, lon: 137.8418, query: "Penguin Cafe Hakuba" },
+        { rank: 5, name: "Master Braster", rating: 4.5, category: "자메이카 저크치킨 · 바", menu: "저크치킨 플래터, 크래프트비어", hours: "17:00~23:30", phone: "0261-85-0922", lat: 36.6891, lon: 137.8432, query: "Master Braster Hakuba" },
+        { rank: 6, name: "Echoland Ramen", rating: 4.4, category: "돈코츠 · 미소라멘", menu: "매운 미소라멘, 차슈", hours: "11:30~21:30", phone: "0261-85-2211", lat: 36.6888, lon: 137.8425, query: "Echoland Ramen Hakuba" },
+        { rank: 7, name: "Sharaku (写楽)", rating: 4.5, category: "이자카야 · 데판야키", menu: "와규 스테이크, 아게다시도후", hours: "17:30~22:30", phone: "0261-72-6550", lat: 36.6895, lon: 137.8438, query: "Sharaku Hakuba" },
+        { rank: 8, name: "Sobadokoro Riki", rating: 4.5, category: "신슈 소바", menu: "수타 자루소바, 텐푸라", hours: "11:00~15:00", phone: "0261-75-2135", lat: 36.6638, lon: 137.8352, query: "そば処 りき 白馬五竜" },
+        { rank: 9, name: "Mockingbird Hakuba", rating: 4.5, category: "칵테일 · 바 음식", menu: "훈제 립, 버팔로윙", hours: "18:00~00:00", phone: "0261-72-6110", lat: 36.6898, lon: 137.8441, query: "Mockingbird Hakuba" },
+        { rank: 10, name: "Soup Stock & Curry Carol", rating: 4.3, category: "게렌데 카레 · 수프", menu: "하쿠바 포크 카츠카레", hours: "10:00~16:00", phone: "0261-75-3533", lat: 36.6788, lon: 137.8265, query: "Hakuba47 Restaurant Carol" }
+      ],
+      cortina: [
+        { rank: 1, name: "Tea Lounge Lyrical (리리컬)", rating: 4.4, category: "그린플라자 하쿠바", menu: "화덕피자, 파스타, 케이크", hours: "10:00~17:30", phone: "0261-82-2236", lat: 36.7746, lon: 137.8838, query: "Hotel Green Plaza Hakuba Lyrical" },
+        { rank: 2, name: "Azumino Buffet (아즈미노)", rating: 4.3, category: "일·양식 디너 뷔페", menu: "신슈 연어, 게다리, 스테이크", hours: "07:00~09:30 / 17:30~21:00", phone: "0261-82-2236", lat: 36.7743, lon: 137.8834, query: "Hotel Green Plaza Hakuba Restaurant" },
+        { rank: 3, name: "Sobadokoro Otari (そば処 おたり)", rating: 4.5, category: "오타리 수타 소바", menu: "산채 소바, 민물고기 소금구이", hours: "11:00~15:00", phone: "0261-82-2510", lat: 36.7685, lon: 137.9052, query: "小谷村 そば処" },
+        { rank: 4, name: "Tsugaike Ushio (牛王)", rating: 4.5, category: "와규 야키니쿠", menu: "신슈 와규 갈비, 호르몬", hours: "17:00~22:00", phone: "0261-83-2929", lat: 36.7542, lon: 137.8785, query: "栂池 焼肉 牛王" },
+        { rank: 5, name: "Teppan-yaki Jin (鉄板焼 じん)", rating: 4.6, category: "철판구이 · 오코노미야키", menu: "와규 철판구이, 야키소바", hours: "17:30~22:30", phone: "0261-83-3122", lat: 36.7538, lon: 137.8778, query: "栂池 鉄板焼 じん" },
+        { rank: 6, name: "Tsugaike Base Cafe", rating: 4.4, category: "수제 버거 · 커피", menu: "치즈버거, 핫초코", hours: "08:30~17:30", phone: "0261-83-2255", lat: 36.7545, lon: 137.8768, query: "Tsugaike Kogen Cafe" },
+        { rank: 7, name: "Izakaya Furusato (ふるさと)", rating: 4.5, category: "향토 이자카야", menu: "산채 튀김, 신슈 사케, 오뎅", hours: "17:30~22:30", phone: "0261-83-2418", lat: 36.7532, lon: 137.8792, query: "栂池 居酒屋 ふるさと" },
+        { rank: 8, name: "Ramen Marutama Tsugaike", rating: 4.3, category: "라멘 · 교자", menu: "신슈 미소라멘, 차슈", hours: "11:30~21:00", phone: "0261-83-2680", lat: 36.7540, lon: 137.8781, query: "栂池 ラーメン" },
+        { rank: 9, name: "Michi-no-Eki Otari Oni-no-Kuriya", rating: 4.4, category: "가마솥밥 · 향토정식", menu: "화덕 가마솥밥 정식, 산채국", hours: "11:00~18:00", phone: "0261-71-6000", lat: 36.8215, lon: 137.9065, query: "道の駅 小谷 鬼の厨" },
+        { rank: 10, name: "Beauvoir (보부아르 - 노리쿠라)", rating: 4.3, category: "게렌데 양식 · 카레", menu: "수제 카츠카레, 라멘", hours: "10:00~16:00", phone: "0261-82-2811", lat: 36.7688, lon: 137.8812, query: "ハクババレー 乗鞍温泉 レストラン" }
+      ],
+      shigakogen: [
+        { rank: 1, name: "Tamamura Honten Teppa Room", rating: 4.7, category: "수제맥주 브루어리 · 펍", menu: "시가코겐 IPA, 피시앤칩스", hours: "11:30~21:00", phone: "0269-33-2155", lat: 36.7335, lon: 138.4312, query: "THE FARMHOUSE 志賀高原ビール" },
+        { rank: 2, name: "Shiga Kogen Kamoshika", rating: 4.5, category: "신슈 소바 · 일식", menu: "수타 소바, 산채 텐푸라", hours: "11:00~15:30", phone: "0269-34-2611", lat: 36.7468, lon: 138.5145, query: "志賀高原 一の瀬 そば" },
+        { rank: 3, name: "Champagne & Steak Yakebitai", rating: 4.5, category: "스테이크 · 양식", menu: "신슈 와규 스테이크, 와인", hours: "17:30~21:00", phone: "0269-34-3111", lat: 36.7612, lon: 138.5198, query: "志賀高原プリンスホテル レストラン" },
+        { rank: 4, name: "Aspen Shiga (アスペン志賀)", rating: 4.4, category: "이탈리안 · 피자", menu: "화덕피자, 버섯 크림파스타", hours: "11:30~20:30", phone: "0269-34-2434", lat: 36.7475, lon: 138.5152, query: "アスペン志賀 レストラン" },
+        { rank: 5, name: "Izakaya Yama-no-Kami", rating: 4.5, category: "이자카야 · 야키토리", menu: "꼬치구이, 신슈 로컬 사케", hours: "17:30~22:30", phone: "0269-34-2850", lat: 36.7462, lon: 138.5138, query: "志賀高原 居酒屋" },
+        { rank: 6, name: "Soba-dokoro Yumiya", rating: 4.5, category: "신슈 소바 · 돈카츠", menu: "자루소바, 소스 카츠동", hours: "11:00~15:00 / 17:00~20:00", phone: "0269-33-2240", lat: 36.7358, lon: 138.4255, query: "山ノ内町 そば処 ゆみや" },
+        { rank: 7, name: "Okushiga Kogen Gendai", rating: 4.5, category: "일식 가이세키 · 샤브샤브", menu: "신슈 소고기 샤브샤브", hours: "17:30~21:00", phone: "0269-34-2034", lat: 36.7745, lon: 138.5112, query: "奥志賀高原ホテル レストラン 現代" },
+        { rank: 8, name: "Ramen Corner Sunvalley", rating: 4.3, category: "게렌데 라멘 · 카레", menu: "신슈 미소라멘, 카츠카레", hours: "10:30~15:30", phone: "0269-34-2211", lat: 36.7165, lon: 138.4875, query: "志賀高原 サンバレー レストラン" },
+        { rank: 9, name: "Enza Cafe (猿座カフェ)", rating: 4.5, category: "라멘 · 카페 (스노우몽키 입구)", menu: "치킨 파이탄 라멘, 애플파이", hours: "09:00~17:30", phone: "0269-38-1736", lat: 36.7312, lon: 138.4528, query: "猿座カフェ 志賀高原" },
+        { rank: 10, name: "Chitose-an (ちとせ庵)", rating: 4.4, category: "수타 소바 · 온천가", menu: "온천 계란 소바, 텐동", hours: "11:00~15:00", phone: "0269-33-2335", lat: 36.7338, lon: 138.4335, query: "渋温泉 ちとせ庵" }
+      ],
+      nozawa: [
+        { rank: 1, name: "Billiken Shokudo (ビリケン食堂)", rating: 4.6, category: "이자카야 · 양식 · 라멘", menu: "야키토리, 탄탄멘, 가라아게", hours: "11:30~14:30 / 17:30~22:30", phone: "0269-85-2322", lat: 36.9235, lon: 138.4452, query: "ビリケン食堂 野沢温泉" },
+        { rank: 2, name: "Genki Burger (元気バーガー)", rating: 4.6, category: "수제 와규 버거", menu: "신슈 와규 버거, 감자튀김", hours: "11:00~20:00", phone: "0269-67-0880", lat: 36.9218, lon: 138.4478, query: "Genki Burger Nozawa Onsen" },
+        { rank: 3, name: "Cowboy House (カウボーイハウス)", rating: 4.5, category: "스테이크 전문점", menu: "리브아이 스테이크, 갈릭라이스", hours: "17:30~21:30", phone: "0269-85-3361", lat: 36.9242, lon: 138.4465, query: "カウボーイハウス 野沢温泉" },
+        { rank: 4, name: "Sobadokoro Suzuki (そば処 鈴木)", rating: 4.5, category: "수타 신슈 소바", menu: "자루소바, 야채 텐푸라", hours: "11:00~15:00", phone: "0269-85-2048", lat: 36.9228, lon: 138.4445, query: "そば処 鈴木 野沢温泉" },
+        { rank: 5, name: "Wakagiri (わかぎり)", rating: 4.5, category: "징기스칸 · 야키니쿠", menu: "노자와 전통 징기스칸", hours: "17:00~21:30", phone: "0269-85-2055", lat: 36.9231, lon: 138.4458, query: "わかぎり 野沢温泉" },
+        { rank: 6, name: "Shichibei (七兵衛)", rating: 4.6, category: "향토 이자카야", menu: "노자와나 절임, 산채 요리, 사케", hours: "17:30~22:30", phone: "0269-85-2177", lat: 36.9239, lon: 138.4449, query: "七兵衛 野沢温泉" },
+        { rank: 7, name: "Kaze-no-Ie (風の家)", rating: 4.5, category: "수타 우동 · 오뎅", menu: "카레우동, 관동식 오뎅", hours: "11:30~14:30 / 17:30~21:30", phone: "0269-85-3150", lat: 36.9252, lon: 138.4472, query: "風の家 野沢温泉" },
+        { rank: 8, name: "Haus St. Anton Cafe", rating: 4.5, category: "베이커리 · 애플파이", menu: "신슈 사과 파이, 젤라또, 커피", hours: "09:00~18:00", phone: "0269-85-3121", lat: 36.9225, lon: 138.4442, query: "ハウスサンアントン 野沢温泉" },
+        { rank: 9, name: "Tanuki Nozawa (たぬき)", rating: 4.5, category: "데판야키 · 바", menu: "와규 철판구이, 수제맥주", hours: "17:30~22:30", phone: "0269-67-0333", lat: 36.9237, lon: 138.4461, query: "Tanuki Nozawa Onsen" },
+        { rank: 10, name: "Buna (ぶな - 우에노다이라)", rating: 4.4, category: "게렌데 레스토랑", menu: "노자와나 스테이크 덮밥, 피자", hours: "10:00~15:30", phone: "0269-85-3166", lat: 36.9125, lon: 138.4615, query: "野沢温泉 レストラン ぶな" }
+      ],
+      akakura: [
+        { rank: 1, name: "Akakura Dining (赤倉ダイニング)", rating: 4.5, category: "이자카야 · 해산물", menu: "니가타 사시미, 노도구로 구이", hours: "17:00~22:30", phone: "0255-87-2311", lat: 36.8935, lon: 138.1725, query: "赤倉温泉 居酒屋" },
+        { rank: 2, name: "Kita-no-Aji (北の味)", rating: 4.5, category: "라멘 · 덮밥", menu: "니가타 미소라멘, 소스 카츠동", hours: "11:30~14:30 / 17:30~21:30", phone: "0255-87-2145", lat: 36.8938, lon: 138.1732, query: "赤倉温泉 北の味" },
+        { rank: 3, name: "Soba-dokoro Tonbo (そば処 とんぼ)", rating: 4.5, category: "헤기소바 · 수타소바", menu: "니가타 헤기소바, 텐푸라", hours: "11:00~15:00", phone: "0255-86-2258", lat: 36.8745, lon: 138.2085, query: "妙高高原 そば処 とんぼ" },
+        { rank: 4, name: "Myoko Kogen Beer Tatra-kan", rating: 4.4, category: "수제맥주 · 뷔페/양식", menu: "묘코 고원 에일, 와규 스튜", hours: "11:00~21:00", phone: "0255-86-2600", lat: 36.8685, lon: 138.2042, query: "妙高高原ビール タトラ館" },
+        { rank: 5, name: "Yakiniku Bungo Akakura", rating: 4.5, category: "와규 야키니쿠", menu: "니가타 와규 갈비, 호르몬", hours: "17:00~22:00", phone: "0255-87-2929", lat: 36.8931, lon: 138.1718, query: "赤倉温泉 焼肉" },
+        { rank: 6, name: "Cafe & Bar Shibata", rating: 4.6, category: "수제 버거 · 칵테일", menu: "와규 치즈버거, 크래프트 진", hours: "12:00~23:00", phone: "0255-87-2050", lat: 36.8942, lon: 138.1729, query: "Akakura Onsen Burger Bar" },
+        { rank: 7, name: "Shirakaba (白樺 - 아카쿠라관광호텔)", rating: 4.4, category: "프렌치 다이닝", menu: "프렌치 정식, 설산 파노라마 뷰", hours: "12:00~14:00 / 18:00~20:30", phone: "0255-87-2501", lat: 36.8978, lon: 138.1635, query: "赤倉観光ホテル レストラン 白樺" },
+        { rank: 8, name: "New Myoko (ニューミョウコウ)", rating: 4.3, category: "정식 · 라멘 · 카레", menu: "묘코 야키소바, 돈카츠 정식", hours: "11:00~21:00", phone: "0255-87-2035", lat: 36.8939, lon: 138.1735, query: "赤倉温泉 ニューミョウコウ" },
+        { rank: 9, name: "Tonkatsu Marutake (とんかつ丸竹)", rating: 4.4, category: "니가타 돈카츠", menu: "에치고 돼지 로스카츠 정식", hours: "11:30~14:30 / 17:00~20:30", phone: "0255-86-2340", lat: 36.8762, lon: 138.2125, query: "妙高 とんかつ" },
+        { rank: 10, name: "Edelweiss (エーデルワイス)", rating: 4.3, category: "게렌데 레스토랑", menu: "치즈 퐁듀 카레, 스파게티", hours: "10:00~15:30", phone: "0255-87-2503", lat: 36.8982, lon: 138.1585, query: "赤倉観光リゾート レストラン エーデルワイス" }
+      ],
+      lotte_arai: [
+        { rank: 1, name: "The Plate (더 플레이트)", rating: 4.4, category: "인터내셔널 다이닝", menu: "니가타 고시히카리 뷔페, 스테이크", hours: "07:00~10:00 / 17:30~21:00", phone: "0255-75-1100", lat: 36.9942, lon: 138.2418, query: "Lotte Arai Resort The Plate" },
+        { rank: 2, name: "Asahi (あさひ - 일식당)", rating: 4.5, category: "가이세키 · 스시 · 스키야키", menu: "니가타 와규 스키야키, 사시미", hours: "17:30~21:00", phone: "0255-75-1100", lat: 36.9945, lon: 138.2421, query: "ロッテアライリゾート 日本料理 あさひ" },
+        { rank: 3, name: "Myoko Coffee / Bakery", rating: 4.5, category: "베이커리 · 카페", menu: "크루아상, 스페셜티 라떼", hours: "08:30~18:00", phone: "0255-75-1100", lat: 36.9937, lon: 138.2412, query: "Lotte Arai Resort Bakery" },
+        { rank: 4, name: "Okenashi (大毛無 - 스키장 레스토랑)", rating: 4.3, category: "게렌데 다이닝", menu: "니가타 미소라멘, 카츠카레", hours: "10:00~16:00", phone: "0255-75-1100", lat: 36.9935, lon: 138.2408, query: "ロッテアライリゾート レストラン" },
+        { rank: 5, name: "Ramen New Arai (ニューあらい)", rating: 4.4, category: "니가타 미소라멘 명점", menu: "진한 마늘 미소라멘, 교자", hours: "11:00~20:30", phone: "0255-72-2450", lat: 37.0225, lon: 138.2512, query: "妙高 ニューあらい ラーメン" },
+        { rank: 6, name: "Kappo Sushiyoshi (割烹 寿し芳)", rating: 4.6, category: "스시 · 해산물 정식", menu: "동해(니혼카이) 제철 스시 정식", hours: "11:30~14:00 / 17:00~21:30", phone: "0255-72-2188", lat: 37.0245, lon: 138.2535, query: "妙高 寿し芳" },
+        { rank: 7, name: "Tonkatsu Toyooka (とんかつ とよおか)", rating: 4.5, category: "두툼한 로스카츠", menu: "특상 로스카츠, 히레카츠", hours: "11:30~14:30 / 17:00~20:30", phone: "0255-72-3315", lat: 37.0218, lon: 138.2505, query: "妙高市 とんかつ" },
+        { rank: 8, name: "Soba-dokoro Hida (そば処 飛騨)", rating: 4.4, category: "수타 소바 · 텐동", menu: "자루소바, 새우튀김 덮밥", hours: "11:00~15:00", phone: "0255-72-2840", lat: 37.0265, lon: 138.2558, query: "妙高市 そば処" },
+        { rank: 9, name: "Yakiniku Tajima Arai", rating: 4.4, category: "와규 야키니쿠", menu: "니가타 와규 모듬구이", hours: "17:00~22:00", phone: "0255-72-4129", lat: 37.0232, lon: 138.2522, query: "妙高市 焼肉" },
+        { rank: 10, name: "Michi-no-Eki Arai Shokudo", rating: 4.3, category: "해산물 덮밥 · 라멘", menu: "해산물 카이센동, 게살 라멘", hours: "09:00~20:00", phone: "0255-70-1021", lat: 37.0542, lon: 138.2585, query: "道の駅 あらい レストラン" }
+      ]
+    };
+
+    // 일본 스키장 부근 추천 온천 데이터 (입욕료 · 당일 입욕 운영시간 · 연락처 · 좌표 포함)
+    const ONSEN_BY_RESORT = {
+      niseko: [
+        {
+          name: "니세코 고시키 온천 료칸 (五色温泉)",
+          fee: "유료 · 성인 800엔",
+          waterType: "유황 · 산성 마그네슘천 (노천탕 절경)",
+          note: "안누푸리 산록의 원시 노천탕 · 진한 유황향과 설경이 압권",
+          hours: "10:00~19:00 (최종접수 18:30)",
+          phone: "0136-58-2707",
+          lat: 42.8852,
+          lon: 140.6485,
+          query: "Niseko Goshiki Onsen"
+        },
+        {
+          name: "유코로 온천 (湯心亭 - 히라후)",
+          fee: "유료 · 성인 1,000엔",
+          waterType: "나트륨 염화물 · 탄산수소염천 (100% 원천 가케나가시)",
+          note: "히라후 빌리지 중심 위치 · 대형 암석 노천탕 보유",
+          hours: "13:00~21:00 (최종접수 20:30)",
+          phone: "0136-23-2603",
+          lat: 42.8558,
+          lon: 140.7062,
+          query: "Yukoro Onsen Niseko"
+        },
+        {
+          name: "니세코 간로노모리 온천 (甘露の森)",
+          fee: "유료 · 성인 1,100엔",
+          waterType: "유황 · 염화물천 (미인탕)",
+          note: "자작나무 숲 뷰 노천탕 · 시설이 쾌적하고 가족·커플 추천",
+          hours: "11:00~21:00 (최종접수 20:00)",
+          phone: "0136-58-3800",
+          lat: 42.8385,
+          lon: 140.6542,
+          query: "Niseko Konbu Onsen Kanronomori"
+        },
+        {
+          name: "쿄고쿠 온천 (京極温泉)",
+          fee: "유료 · 성인 700엔",
+          waterType: "나트륨 염화물 · 황산염천",
+          note: "요테이산(羊蹄山) 정면 조망 노천탕 · 가성비 뛰어난 현지 온천",
+          hours: "10:00~21:00 (월요일 휴무)",
+          phone: "0136-42-2120",
+          lat: 42.8548,
+          lon: 140.8825,
+          query: "Kyogoku Onsen Hokkaido"
+        }
+      ],
+      rusutsu: [
+        {
+          name: "루스츠 온천 코토부키노유 (ことぶきの湯)",
+          fee: "투숙객 무료 / 당일 1,300엔",
+          waterType: "나트륨 탄산수소염천 (매끄러운 온천수)",
+          note: "루스츠 노스윙 내 대형 온천 · 폭 20m 야외 노천탕 완비",
+          hours: "14:00~25:00 / 오전 06:00~09:00",
+          phone: "0136-46-3111",
+          lat: 42.7495,
+          lon: 140.9022,
+          query: "Rusutsu Onsen Kotobuki no Yu"
+        },
+        {
+          name: "마카리 온천 (真狩温泉)",
+          fee: "유료 · 성인 600엔",
+          waterType: "나트륨·칼슘 염화물/황산염천",
+          note: "노천탕에서 요테이산이 한눈에 들어오는 로컬 명탕",
+          hours: "11:00~21:00 (월요일 휴무)",
+          phone: "0136-45-2717",
+          lat: 42.7712,
+          lon: 140.8125,
+          query: "Makkari Onsen Hokkaido"
+        },
+        {
+          name: "토야코 만세이카쿠 온천 (洞爺湖万世閣)",
+          fee: "유료 · 성인 1,100엔",
+          waterType: "나트륨·칼슘 염화물천",
+          note: "루프탑 인피니티 노천탕에서 토야호수 파노라마 감상",
+          hours: "13:00~20:00 (최종접수 19:00)",
+          phone: "0142-73-3500",
+          lat: 42.5648,
+          lon: 140.8195,
+          query: "Toya Manseikaku Hotel Lakeside Terrace"
+        }
+      ],
+      teine: [
+        {
+          name: "테이네 온천 호노카 (ていね温泉 ほのか)",
+          fee: "유료 · 성인 1,300엔 (찜질복·타월 포함)",
+          waterType: "염화물강염천 · 암반욕(찜질방) 완비",
+          note: "24시간 운영 대형 온천 스파 · 스키 후 피로 회복 및 식사 가능",
+          hours: "24시간 연중무휴 (심야할증 별도)",
+          phone: "011-683-4126",
+          lat: 43.1285,
+          lon: 141.2485,
+          query: "ていね温泉 ほのか"
+        },
+        {
+          name: "오타루 온천 오스파 (小樽温泉 オスパ)",
+          fee: "유료 · 성인 1,100엔",
+          waterType: "나트륨 염화물강염천",
+          note: "이시카리만 바다를 바라보는 24시간 해안 온천",
+          hours: "24시간 연중무휴",
+          phone: "0134-25-5800",
+          lat: 43.1842,
+          lon: 141.0315,
+          query: "小樽温泉オスパ"
+        }
+      ],
+      kiroro: [
+        {
+          name: "키로로 온천 숲속의 탕 (森林の湯)",
+          fee: "유료 · 성인 1,200엔",
+          waterType: "탄산수소염천 (알칼리성 저자극 온천)",
+          note: "키로로 리조트 단지 내 위치 · 설원 숲 노천탕 운영",
+          hours: "13:00~22:00 (최종접수 21:30)",
+          phone: "0135-34-7111",
+          lat: 43.0745,
+          lon: 140.9868,
+          query: "Kiroro Onsen Shinrin no Yu"
+        },
+        {
+          name: "아사리가와 온천 유노하나 (朝里川温泉 湯の花)",
+          fee: "유료 · 성인 800엔",
+          waterType: "칼슘·나트륨 염화물천",
+          note: "오타루 방면 하산길 위치 · 2종류 대형 노천탕 보유",
+          hours: "09:00~23:00 (최종접수 22:30)",
+          phone: "0134-54-4444",
+          lat: 43.1532,
+          lon: 141.0458,
+          query: "小樽朝里川温泉 湯の花"
+        }
+      ],
+      asahidake: [
+        {
+          name: "유모토 유코만소 (湯元 湧駒荘)",
+          fee: "유료 · 성인 1,000엔",
+          waterType: "5가지 자가 원천 100% 가케나가시 (황산염·탄산수소염천)",
+          note: "아사히다케 최고 명탕 · 일본 비탕(秘湯)을 지키는 모임 회원 숙소",
+          hours: "12:00~16:00 (당일 입욕 최종 15:30)",
+          phone: "0166-97-2101",
+          lat: 43.6512,
+          lon: 142.7938,
+          query: "湯元 湧駒荘 旭岳"
+        },
+        {
+          name: "아사히다케 만세이카쿠 베어몬테",
+          fee: "유료 · 성인 1,000엔",
+          waterType: "칼슘·마그네슘 황산염천",
+          note: "로프웨이역 도보 3분 거리 · 웅장한 산장풍 대욕장",
+          hours: "13:00~18:00 (최종접수 17:00)",
+          phone: "0166-97-2325",
+          lat: 43.6525,
+          lon: 142.7952,
+          query: "ホテルベアモンテ 旭岳"
+        },
+        {
+          name: "텐닌쿄 온천 시키시마소 (天人峡温泉)",
+          fee: "유료 · 성인 800엔",
+          waterType: "철분 함유 탄산수소염천",
+          note: "주상절리 협곡 계곡 비경 온천",
+          hours: "11:00~19:00 (최종접수 18:00)",
+          phone: "0166-97-2151",
+          lat: 43.6185,
+          lon: 142.7425,
+          query: "天人峡温泉"
+        }
+      ],
+      happoone: [
+        {
+          name: "핫포 온천 (八方の湯)",
+          fee: "유료 · 성인 850엔",
+          waterType: "강알칼리성 단순온천 (pH 11.3 일본 최고 수준 미인탕)",
+          note: "핫포 중심부 위치 · 노천탕에서 하쿠바 3산 설경 조망",
+          hours: "10:00~21:00 (최종접수 20:30)",
+          phone: "0261-72-5705",
+          lat: 36.7018,
+          lon: 137.8425,
+          query: "Happo no Yu Hakuba"
+        },
+        {
+          name: "미마타노유 (みみずくの湯)",
+          fee: "유료 · 성인 700엔",
+          waterType: "알칼리성 단순온천",
+          note: "노천탕 정면으로 하쿠바 삼산 파노라마가 펼쳐지는 인기 온천",
+          hours: "10:00~21:30 (최종접수 21:00)",
+          phone: "0261-72-6542",
+          lat: 36.6982,
+          lon: 137.8548,
+          query: "Mimizuku no Yu Hakuba"
+        },
+        {
+          name: "쿠라시타노유 (倉下の湯)",
+          fee: "유료 · 성인 700엔",
+          waterType: "나트륨 염화물·탄산수소염천 (적갈색 탕)",
+          note: "철분과 염분이 풍부해 보온 효과가 뛰어난 원천 온천",
+          hours: "10:00~21:00 (최종접수 20:30)",
+          phone: "0261-72-7989",
+          lat: 36.7065,
+          lon: 137.8562,
+          query: "Kurashita no Yu Hakuba"
+        }
+      ],
+      goryu: [
+        {
+          name: "류진노유 (竜神の湯 - 고류 에스컬플라자)",
+          fee: "유료 · 성인 800엔",
+          waterType: "알칼리성 단순온천 · 사우나 완비",
+          note: "고류 베이스 센터 지하에 위치해 스키 직후 바로 입욕 가능",
+          hours: "12:00~21:30 (최종접수 21:00)",
+          phone: "0261-75-2101",
+          lat: 36.6631,
+          lon: 137.8327,
+          query: "Hakuba Goryu Ryujin no Yu"
+        },
+        {
+          name: "하쿠바 히메카와 온천 주라쿠노유 (十郎の湯)",
+          fee: "유료 · 성인 750엔",
+          waterType: "나트륨 염화물천",
+          note: "고류·카미시로역 인근 대형 노천탕 및 휴게실 완비",
+          hours: "10:00~21:30 (최종접수 21:00)",
+          phone: "0261-71-8160",
+          lat: 36.6548,
+          lon: 137.8442,
+          query: "Juro no Yu Hakuba"
+        }
+      ],
+      hakuba47: [
+        {
+          name: "오비나타노유 (おびなたの湯)",
+          fee: "유료 · 성인 750엔",
+          waterType: "강알칼리성 단순온천 (pH 11.2)",
+          note: "계곡 숲속에 자리한 100% 원천 노천탕",
+          hours: "11:00~18:00 (최종접수 17:30)",
+          phone: "0261-72-3745",
+          lat: 36.7115,
+          lon: 137.8212,
+          query: "Obinata no Yu Hakuba"
+        },
+        {
+          name: "핫포 온천 (八方の湯)",
+          fee: "유료 · 성인 850엔",
+          waterType: "강알칼리성 미인탕",
+          note: "하쿠바47에서 차량 6분 거리 · 접근성 우수",
+          hours: "10:00~21:00 (최종접수 20:30)",
+          phone: "0261-72-5705",
+          lat: 36.7018,
+          lon: 137.8425,
+          query: "Happo no Yu Hakuba"
+        }
+      ],
+      cortina: [
+        {
+          name: "오쿠하쿠바 온천 비진노유 (美人の湯 - 그린플라자)",
+          fee: "투숙객 무료 / 당일 1,200엔",
+          waterType: "나트륨 탄산수소염천 (자가 원천)",
+          note: "코르티나 베이스 호텔 내 위치 · 설산 뷰 노천탕과 히노끼탕",
+          hours: "13:00~21:00 (최종접수 20:00)",
+          phone: "0261-82-2236",
+          lat: 36.7745,
+          lon: 137.8837,
+          query: "Hotel Green Plaza Hakuba Onsen"
+        },
+        {
+          name: "츠가이케 온천 츠가노유 (栂の湯)",
+          fee: "유료 · 성인 750엔",
+          waterType: "나트륨 염화물·탄산수소염천",
+          note: "츠가이케 고원 중심가 위치 · 사우나 및 노천탕 완비",
+          hours: "12:00~21:00 (최종접수 20:30)",
+          phone: "0261-83-3730",
+          lat: 36.7538,
+          lon: 137.8775,
+          query: "Tsuganoyu Onsen Otari"
+        }
+      ],
+      shigakogen: [
+        {
+          name: "유다나카 온천 요로즈야 모모야마부로 (よろづや)",
+          fee: "유료 · 성인 1,200엔",
+          waterType: "약알칼리성 단순온천 (국가 등록유형문화재 목조탕)",
+          note: "일본 정원 노천탕과 전통 목조 대욕장으로 유명한 명탕",
+          hours: "13:00~17:00 (사전 전화 확인 권장)",
+          phone: "0269-33-2111",
+          lat: 36.7375,
+          lon: 138.4148,
+          query: "Yudanaka Onsen Yorozuya"
+        },
+        {
+          name: "시부 온천 아홉가지 외탕 순례 (渋温泉 外湯めぐり)",
+          fee: "유료 · 9개 외탕 순례권 800엔 (시부온천 숙박객 무료)",
+          waterType: "염화물·황산염천 (각 탕마다 천질 상이)",
+          note: "에도시대 정취가 남은 온천골목에서 9개 공중목욕탕 체험 (오유만 당일권 가능)",
+          hours: "10:00~16:00 (시부온천 여관협회 접수)",
+          phone: "0269-33-2921",
+          lat: 36.7332,
+          lon: 138.4328,
+          query: "Shibu Onsen Nagano"
+        },
+        {
+          name: "마쿠이와 온천 (幕岩温泉 - 시가코겐 내)",
+          fee: "유료 · 성인 800엔",
+          waterType: "단순유황천",
+          note: "시가코겐 발포(発哺) 온천 지대의 고지대 설경 온천",
+          hours: "12:00~18:00 (최종접수 17:30)",
+          phone: "0269-34-2221",
+          lat: 36.7385,
+          lon: 138.5025,
+          query: "志賀高原 発哺温泉"
+        }
+      ],
+      nozawa: [
+        {
+          name: "오유 공동욕장 (大湯 - 노자와 온천 상징)",
+          fee: "무료 (입구 새전함 자율 기부 방식)",
+          waterType: "단순유황천 (100% 원천 가케나가시 · 고온)",
+          note: "노자와 온천마을 13개 무료 공동욕장(소토유) 중 가장 유명한 본탕",
+          hours: "05:00~23:00 (동절기 06:00~23:00)",
+          phone: "0269-85-3155",
+          lat: 36.9227,
+          lon: 138.4443,
+          query: "Oyu Nozawa Onsen"
+        },
+        {
+          name: "노자와 온천 스파리나 (スパリーナ)",
+          fee: "유료 · 성인 900엔",
+          waterType: "유황·황산염천 (수영복 혼욕 노천 + 남녀 대욕장)",
+          note: "히카게 슬로프 하단 인접 · 대형 야외 온천풀과 사우나 완비",
+          hours: "10:00~20:00 (목요일 휴무)",
+          phone: "0269-85-4567",
+          lat: 36.9262,
+          lon: 138.4485,
+          query: "Sparena Nozawa Onsen"
+        },
+        {
+          name: "후루사토노유 (ふるさとの湯)",
+          fee: "유료 · 성인 700엔",
+          waterType: "단순유황천 (아쓰유 고온탕 / 누루유 온탕 구분)",
+          note: "전통 목조 건축의 깔끔한 당일치기 온천 시설",
+          hours: "10:00~20:00 (최종접수 19:30)",
+          phone: "0269-85-3700",
+          lat: 36.9233,
+          lon: 138.4438,
+          query: "Furusato no Yu Nozawa Onsen"
+        }
+      ],
+      akakura: [
+        {
+          name: "아카쿠라 온천 타키노유 (滝の湯)",
+          fee: "유료 · 성인 600엔",
+          waterType: "황산염·탄산수소염천 (유황향과 백색 탕꽃)",
+          note: "묘코산 원천 100% 가케나가시 · 아카쿠라 온천가 중심 당일 온천",
+          hours: "09:00~20:30 (최종접수 20:00)",
+          phone: "0255-87-2165",
+          lat: 36.8936,
+          lon: 138.1722,
+          query: "赤倉温泉 滝の湯"
+        },
+        {
+          name: "아카쿠라 관광호텔 스파 & 온천",
+          fee: "투숙객 전용 (당일 입욕은 타키노유·랜드마크 이용)",
+          waterType: "황산염·탄산수소염천",
+          note: "운해와 설산을 내려다보는 명품 고원 온천 호텔",
+          hours: "투숙객 24시간 (프론트 문의)",
+          phone: "0255-87-2501",
+          lat: 36.8975,
+          lon: 138.1631,
+          query: "赤倉観光ホテル 温泉"
+        },
+        {
+          name: "묘코 온천 랜드마크 묘코 코겐 (温泉かふぇ)",
+          fee: "유료 · 성인 850엔",
+          waterType: "단순온천 (흑니탕)",
+          note: "이케노타이라 인근 대형 노천탕 및 휴식 라운지 완비",
+          hours: "09:00~22:00 (최종접수 21:30)",
+          phone: "0255-86-5130",
+          lat: 36.8712,
+          lon: 138.2025,
+          query: "ランドマーク妙高高原 温泉かふぇ"
+        }
+      ],
+      lotte_arai: [
+        {
+          name: "호시조라 온천 (星空温泉 - 롯데 아라이 내)",
+          fee: "투숙객 무료 / 당일 성인 1,300엔",
+          waterType: "약알칼리성 단순온천 (지하 1,750m 심층 원천)",
+          note: "밤하늘과 설원을 바라보는 노천탕과 건식 사우나 완비",
+          hours: "13:00~22:00 (최종접수 21:30)",
+          phone: "0255-75-1100",
+          lat: 36.9941,
+          lon: 138.2416,
+          query: "ロッテアライリゾート 星空温泉"
+        },
+        {
+          name: "카와라테이 온천 (かわら亭)",
+          fee: "유료 · 성인 700엔",
+          waterType: "나트륨 염화물천",
+          note: "아라이역 방면 하산길 위치 · 정원 노천탕과 족욕탕 운영",
+          hours: "10:00~21:00 (최종접수 20:30)",
+          phone: "0255-72-3123",
+          lat: 37.0248,
+          lon: 138.2485,
+          query: "妙高 かわら亭 温泉"
+        }
+      ]
     };
 
     const RESORTS_BASE = [
@@ -678,6 +1301,44 @@
       return Number((R * c).toFixed(1));
     };
 
+    const calcDriveFromCoords = (fromLat, fromLon, toLat, toLon, isDomestic = true) => {
+      const straightKm = calcDistanceKm(fromLat, fromLon, toLat, toLon);
+      if (straightKm < 0.25) {
+        return {
+          roadKm: 0.2,
+          totalMin: 2,
+          distanceText: "0.2km (단지 내/인접)",
+          durationText: "차량 약 2분 (도보 이동 가능)"
+        };
+      }
+      const factor = isDomestic ? 1.28 : 1.32;
+      const roadKm = Number((straightKm * factor).toFixed(1));
+      const avgSpeed = roadKm <= 10 ? 38 : isDomestic ? 60 : 62;
+      const baseOverhead = roadKm <= 5 ? 3 : roadKm <= 25 ? 6 : 12;
+      const totalMin = Math.max(3, Math.round((roadKm / avgSpeed) * 60 + baseOverhead));
+      return {
+        roadKm,
+        totalMin,
+        distanceText: `${roadKm >= 10 ? Math.round(roadKm) : roadKm}km`,
+        durationText: formatDurationKorean(totalMin)
+      };
+    };
+
+    const buildTelHref = (phoneStr, isDomestic) => {
+      if (!phoneStr) return "";
+      const digitsOnly = phoneStr.replace(/[^0-9+]/g, "");
+      if (isDomestic) {
+        return `tel:${digitsOnly}`;
+      }
+      if (digitsOnly.startsWith("+")) {
+        return `tel:${digitsOnly}`;
+      }
+      if (digitsOnly.startsWith("0")) {
+        return `tel:+81${digitsOnly.slice(1)}`;
+      }
+      return `tel:+81${digitsOnly}`;
+    };
+
     const resolveOriginForResort = (resort, userLoc, userZone) => {
       if (resort.region === "홋카이도") {
         if (userZone === "HOKKAIDO") {
@@ -704,8 +1365,50 @@
       return `https://www.google.com/maps/dir/?api=1${originParam}&destination=${dest}&travelmode=driving`;
     };
 
+    const buildGoogleMapsPlaceDirectionsUrl = (place, userLoc) => {
+      const dest =
+        typeof place.lat === "number" && typeof place.lon === "number"
+          ? encodeURIComponent(`${place.lat},${place.lon}`)
+          : encodeURIComponent(place.query);
+      const originParam =
+        userLoc && typeof userLoc.lat === "number" && typeof userLoc.lon === "number"
+          ? `&origin=${encodeURIComponent(`${userLoc.lat},${userLoc.lon}`)}`
+          : "";
+      return `https://www.google.com/maps/dir/?api=1${originParam}&destination=${dest}&travelmode=driving`;
+    };
+
+    const buildGoogleMapsFromResortToPlaceUrl = (resort, place) => {
+      const origin = encodeURIComponent(`${resort.lat},${resort.lon}`);
+      const dest =
+        typeof place.lat === "number" && typeof place.lon === "number"
+          ? encodeURIComponent(`${place.lat},${place.lon}`)
+          : encodeURIComponent(place.query);
+      return `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${dest}&travelmode=driving`;
+    };
+
+    const buildTmapPlaceUrl = (place) => {
+      const name = encodeURIComponent(place.name);
+      const isAndroid = /Android/i.test(navigator.userAgent);
+      if (typeof place.lat === "number" && typeof place.lon === "number") {
+        if (isAndroid) {
+          return `intent://route?goalname=${name}&goalx=${place.lon}&goaly=${place.lat}&rGoName=${name}&rGoX=${place.lon}&rGoY=${place.lat}#Intent;scheme=tmap;package=com.skt.tmap.ku;end`;
+        }
+        return `tmap://route?rGoName=${name}&rGoX=${place.lon}&rGoY=${place.lat}`;
+      }
+      if (isAndroid) {
+        return `intent://search?name=${name}#Intent;scheme=tmap;package=com.skt.tmap.ku;end`;
+      }
+      return `tmap://search?name=${name}`;
+    };
+
     const buildTmapUrl = (resort) => {
       const name = encodeURIComponent(resort.name);
+      const isAndroid = /Android/i.test(navigator.userAgent);
+
+      if (isAndroid) {
+        return `intent://route?goalname=${name}&goalx=${resort.lon}&goaly=${resort.lat}&rGoName=${name}&rGoX=${resort.lon}&rGoY=${resort.lat}#Intent;scheme=tmap;package=com.skt.tmap.ku;end`;
+      }
+
       return `tmap://route?rGoName=${name}&rGoX=${resort.lon}&rGoY=${resort.lat}`;
     };
 
@@ -970,13 +1673,49 @@
           const tmapScheme = buildTmapUrl(resort);
           if (isMobileDevice()) {
             window.location.href = tmapScheme;
-            showNavToast(`🧭 [티맵 Tmap] ${resort.name} 목적지 경로 안내를 호출합니다.`);
+            showNavToast(`🧭 [티맵 Tmap] ${resort.name} 목적지로 경로 안내를 호출합니다.`);
           } else {
             if (navigator.clipboard) {
               navigator.clipboard.writeText(`${resort.name} (${resort.lat}, ${resort.lon})`).catch(() => {});
             }
             window.open("https://www.tmap.co.kr/", "_blank", "noopener,noreferrer");
             showNavToast(`🧭 [티맵 Tmap] 모바일 앱에서 바로 실행됩니다. PC에서는 목적지(${resort.name})가 클립보드에 복사되었습니다.`);
+          }
+        },
+        [showNavToast]
+      );
+
+      const handleOpenRestaurantNavi = useCallback(
+        (resort, place, e) => {
+          if (e) e.stopPropagation();
+          if (resort.region === "국내") {
+            const scheme = buildTmapPlaceUrl(place);
+            if (isMobileDevice()) {
+              window.location.href = scheme;
+              showNavToast(`🧭 [티맵 Tmap] '${place.name}' 목적지로 바로 길안내를 호출합니다.`);
+            } else {
+              window.open(buildGoogleMapsPlaceDirectionsUrl(place, userLoc), "_blank", "noopener,noreferrer");
+              showNavToast(`🗺️ [구글맵] 내 현위치 → '${place.name}' 경로 안내를 열었습니다.`);
+            }
+          } else {
+            window.open(buildGoogleMapsPlaceDirectionsUrl(place, userLoc), "_blank", "noopener,noreferrer");
+            showNavToast(`🗺️ [구글맵] 내 현위치 → '${place.name}' 경로 안내를 열었습니다.`);
+          }
+        },
+        [userLoc, showNavToast]
+      );
+
+      const handleCallPlace = useCallback(
+        (place, e) => {
+          e.stopPropagation();
+          if (isMobileDevice()) {
+            showNavToast(`📞 '${place.name}' (${place.phone}) 전화 연결 중...`);
+          } else {
+            e.preventDefault();
+            if (navigator.clipboard) {
+              navigator.clipboard.writeText(place.phone).catch(() => {});
+            }
+            showNavToast(`📞 '${place.name}' 연락처(${place.phone})가 클립보드에 복사되었습니다. (모바일에서 터치 시 즉시 전화 발신)`);
           }
         },
         [showNavToast]
@@ -1061,6 +1800,29 @@
 
           const directFromUserKm = calcDistanceKm(userLoc.lat, userLoc.lon, r.lat, r.lon);
           const isWithin50km = directFromUserKm <= 50;
+          const isDomestic = r.region === "국내";
+
+          const rawRestaurants = RESTAURANT_TOP10_BY_RESORT[r.id] || [];
+          const enrichedRestaurants = rawRestaurants.map((place) => {
+            const fromUser = calcDriveFromCoords(userLoc.lat, userLoc.lon, place.lat, place.lon, isDomestic);
+            const fromResort = calcDriveFromCoords(r.lat, r.lon, place.lat, place.lon, isDomestic);
+            return {
+              ...place,
+              telHref: buildTelHref(place.phone, isDomestic),
+              userDrive: fromUser,
+              resortDrive: fromResort
+            };
+          });
+
+          const rawOnsens = ONSEN_BY_RESORT[r.id] || [];
+          const enrichedOnsens = rawOnsens.map((onsen) => {
+            const fromResort = calcDriveFromCoords(r.lat, r.lon, onsen.lat, onsen.lon, false);
+            return {
+              ...onsen,
+              telHref: buildTelHref(onsen.phone, false),
+              resortDrive: fromResort
+            };
+          });
 
           const merged = {
             ...r,
@@ -1079,7 +1841,9 @@
             snowDepth: w ? w.snowDepth : r.fallbackSnow,
             snowToday: w ? w.snowToday : 0,
             snow7DayTotal: w ? w.snow7DayTotal : fallbackWeekly.reduce((a, b) => a + b.snowCm, 0).toFixed(1),
-            weekly: w ? w.weekly : fallbackWeekly
+            weekly: w ? w.weekly : fallbackWeekly,
+            topRestaurants: enrichedRestaurants,
+            nearbyOnsens: enrichedOnsens
           };
           const crowdInfo = computeLiveCrowd(merged, lastUpdated);
           const evalResult = evaluateResortRank(merged, crowdInfo);
@@ -1213,154 +1977,338 @@
         );
       };
 
-      const renderInlineDetailPanel = (resort) => (
-        <div
-          id={`resort-detail-${resort.id}`}
-          className="col-span-full rounded-xl bg-slate-900 border-2 border-sky-400/70 shadow-xl shadow-sky-950/30 p-4 sm:p-5 space-y-4"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-xs px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-400/40 font-semibold">
-                  상세 현황 열림
-                </span>
-                <h3 className="text-lg sm:text-xl font-bold text-white">{resort.name} 상세 현황</h3>
+      const renderInlineDetailPanel = (resort) => {
+        const isDomestic = resort.region === "국내";
+        return (
+          <div
+            id={`resort-detail-${resort.id}`}
+            className="col-span-full rounded-xl bg-slate-900 border-2 border-sky-400/70 shadow-xl shadow-sky-950/30 p-4 sm:p-5 space-y-4"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
+              <div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-xs px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-400/40 font-semibold">
+                    상세 현황 열림
+                  </span>
+                  <h3 className="text-lg sm:text-xl font-bold text-white">{resort.name} 상세 현황</h3>
+                </div>
+                <p className="text-xs sm:text-sm text-sky-300 font-medium mt-1">
+                  {resort.travelText} · 설질: {resort.snowQuality}
+                </p>
               </div>
-              <p className="text-xs sm:text-sm text-sky-300 font-medium mt-1">
-                {resort.travelText} · 설질: {resort.snowQuality}
-              </p>
+              <div className="flex items-center gap-2 flex-wrap">
+                {renderNaviButtons(resort, false)}
+                <span className={`text-xs px-2.5 py-1 rounded-full border ${crowdBadgeStyle(resort.crowdLevel)}`}>
+                  내장객: {resort.crowdLevel}
+                </span>
+                <span className={`text-xs px-2.5 py-1 rounded-full border ${badgeStyle(resort.statusTone)}`}>
+                  {resort.status}
+                </span>
+                <a
+                  href={resort.officialUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs px-2.5 py-1 rounded-full bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 transition font-medium"
+                >
+                  공식 현황판 ↗
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setSelectedId(null)}
+                  className="text-xs px-2.5 py-1 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition font-medium"
+                >
+                  ✕ 닫기
+                </button>
+              </div>
             </div>
-            <div className="flex items-center gap-2 flex-wrap">
-              {renderNaviButtons(resort, false)}
-              <span className={`text-xs px-2.5 py-1 rounded-full border ${crowdBadgeStyle(resort.crowdLevel)}`}>
-                내장객: {resort.crowdLevel}
-              </span>
-              <span className={`text-xs px-2.5 py-1 rounded-full border ${badgeStyle(resort.statusTone)}`}>
-                {resort.status}
-              </span>
-              <a
-                href={resort.officialUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-xs px-2.5 py-1 rounded-full bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 transition font-medium"
-              >
-                공식 현황판 ↗
-              </a>
-              <button
-                type="button"
-                onClick={() => setSelectedId(null)}
-                className="text-xs px-2.5 py-1 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition font-medium"
-              >
-                ✕ 닫기
-              </button>
-            </div>
-          </div>
 
-          <div className="bg-slate-950/60 rounded-lg px-3.5 py-2.5 border border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="font-semibold text-white">현재 내장객 및 대기 현황:</span>
-              <span className="text-slate-300">{resort.crowdDetail}</span>
+            <div className="bg-slate-950/60 rounded-lg px-3.5 py-2.5 border border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="font-semibold text-white">현재 내장객 및 대기 현황:</span>
+                <span className="text-slate-300">{resort.crowdDetail}</span>
+              </div>
+              {resort.windSpeed !== null && (
+                <span className="text-xs text-slate-400">현재 풍속: {resort.windSpeed}m/s</span>
+              )}
             </div>
-            {resort.windSpeed !== null && (
-              <span className="text-xs text-slate-400">현재 풍속: {resort.windSpeed}m/s</span>
+
+            {resort.bcRestrictionReasons && (
+              <div className="rounded-xl bg-rose-950/30 border border-rose-500/40 p-4 space-y-2">
+                <h4 className="font-bold text-rose-300 text-sm flex items-center gap-1.5">
+                  <span>⚠️ 아사히다케 백컨트리(BC) · 투어링 스키 입장 불가 사유</span>
+                </h4>
+                <ul className="space-y-1.5 text-xs text-rose-100/90 list-disc pl-5">
+                  {resort.bcRestrictionReasons.map((reason, idx) => (
+                    <li key={idx}>{reason}</li>
+                  ))}
+                </ul>
+              </div>
             )}
-          </div>
 
-          {resort.bcRestrictionReasons && (
-            <div className="rounded-xl bg-rose-950/30 border border-rose-500/40 p-4 space-y-2">
-              <h4 className="font-bold text-rose-300 text-sm flex items-center gap-1.5">
-                <span>⚠️ 아사히다케 백컨트리(BC) · 투어링 스키 입장 불가 사유</span>
-              </h4>
-              <ul className="space-y-1.5 text-xs text-rose-100/90 list-disc pl-5">
-                {resort.bcRestrictionReasons.map((reason, idx) => (
-                  <li key={idx}>{reason}</li>
-                ))}
-              </ul>
-            </div>
-          )}
+            <div className="bg-slate-950/70 rounded-xl p-3.5 sm:p-4 border border-slate-800 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h4 className="font-semibold text-sm sm:text-base text-white flex items-center gap-2">
+                  <span>향후 7일 주간 기상 · 예상 적설 예보</span>
+                </h4>
+                <span className="text-xs px-2.5 py-1 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30 font-medium">
+                  7일 누적 예상 강설: +{resort.snow7DayTotal}cm
+                </span>
+              </div>
 
-          <div className="bg-slate-950/70 rounded-xl p-3.5 sm:p-4 border border-slate-800 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h4 className="font-semibold text-sm sm:text-base text-white flex items-center gap-2">
-                <span>향후 7일 주간 기상 · 예상 적설 예보</span>
-              </h4>
-              <span className="text-xs px-2.5 py-1 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30 font-medium">
-                7일 누적 예상 강설: +{resort.snow7DayTotal}cm
-              </span>
-            </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
-              {resort.weekly.map((day, idx) => {
-                const info = formatShortDate(day.date, idx);
-                const hasSnow = day.snowCm > 0;
-                return (
-                  <div
-                    key={day.date}
-                    className={`rounded-lg p-2.5 border text-center space-y-1 ${
-                      idx === 0
-                        ? "bg-slate-900 border-sky-500/50"
-                        : hasSnow
-                        ? "bg-sky-950/25 border-sky-500/30"
-                        : "bg-slate-900/60 border-slate-800"
-                    }`}
-                  >
-                    <div className={`text-[11px] font-semibold ${info.isWeekend ? "text-amber-300" : "text-slate-300"}`}>
-                      {info.label}
-                    </div>
-                    <div className="text-xs font-medium text-white">
-                      {weatherIconFromCode(day.weatherCode, day.snowCm)}
-                    </div>
-                    <div className="text-xs">
-                      <span className="text-sky-300 font-semibold">{day.minTemp}°</span>
-                      <span className="text-slate-500"> / </span>
-                      <span className="text-rose-300 font-semibold">{day.maxTemp}°</span>
-                    </div>
-                    <div className="text-[10px] text-slate-400">
-                      정상최저 {day.topMinTemp}°
-                    </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
+                {resort.weekly.map((day, idx) => {
+                  const info = formatShortDate(day.date, idx);
+                  const hasSnow = day.snowCm > 0;
+                  return (
                     <div
-                      className={`text-xs font-bold pt-1 border-t border-slate-800/80 ${
-                        hasSnow ? "text-sky-300" : "text-slate-500"
+                      key={day.date}
+                      className={`rounded-lg p-2.5 border text-center space-y-1 ${
+                        idx === 0
+                          ? "bg-slate-900 border-sky-500/50"
+                          : hasSnow
+                          ? "bg-sky-950/25 border-sky-500/30"
+                          : "bg-slate-900/60 border-slate-800"
                       }`}
                     >
-                      {hasSnow ? `+${day.snowCm}cm` : "0cm"}
+                      <div className={`text-[11px] font-semibold ${info.isWeekend ? "text-amber-300" : "text-slate-300"}`}>
+                        {info.label}
+                      </div>
+                      <div className="text-xs font-medium text-white">
+                        {weatherIconFromCode(day.weatherCode, day.snowCm)}
+                      </div>
+                      <div className="text-xs">
+                        <span className="text-sky-300 font-semibold">{day.minTemp}°</span>
+                        <span className="text-slate-500"> / </span>
+                        <span className="text-rose-300 font-semibold">{day.maxTemp}°</span>
+                      </div>
+                      <div className="text-[10px] text-slate-400">
+                        정상최저 {day.topMinTemp}°
+                      </div>
+                      <div
+                        className={`text-xs font-bold pt-1 border-t border-slate-800/80 ${
+                          hasSnow ? "text-sky-300" : "text-slate-500"
+                        }`}
+                      >
+                        {hasSnow ? `+${day.snowCm}cm` : "0cm"}
+                      </div>
+                      <div className="text-[10px] text-slate-500">
+                        강수 {day.precipProb}%
+                      </div>
                     </div>
-                    <div className="text-[10px] text-slate-500">
-                      강수 {day.precipProb}%
-                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              <div className="bg-slate-950/60 rounded-lg p-3.5 border border-slate-800">
+                <h4 className="font-semibold text-sm text-white mb-2">곤돌라 · 리프트 · 로프웨이</h4>
+                <ul className="space-y-1.5 text-xs sm:text-sm">
+                  {resort.lifts.map((l, idx) => (
+                    <li key={idx} className="flex items-center justify-between border-b border-slate-800/70 pb-1.5 last:border-none">
+                      <span>{l.name} <span className="text-xs text-slate-400">({l.type})</span></span>
+                      <span className="text-sky-300 font-medium">{l.status}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="bg-slate-950/60 rounded-lg p-3.5 border border-slate-800">
+                <h4 className="font-semibold text-sm text-white mb-2">슬로프 · 코스 현황</h4>
+                <ul className="space-y-1.5 text-xs sm:text-sm">
+                  {resort.slopes.map((s, idx) => (
+                    <li key={idx} className="flex items-center justify-between border-b border-slate-800/70 pb-1.5 last:border-none">
+                      <span>{s.name} <span className="text-xs text-slate-400">({s.level})</span></span>
+                      <span className="text-emerald-300 font-medium">{s.status}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+
+            {/* 해당 스키장 부근 구글 평점 상위 10개 식당 (운영시간 · 원터치 전화 연결 · 현위치 거리/시간 포함) */}
+            {resort.topRestaurants && resort.topRestaurants.length > 0 && (
+              <div className="bg-slate-950/75 rounded-xl p-3.5 sm:p-4 border border-amber-500/30 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
+                  <div>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-amber-400">
+                      GOOGLE RATING TOP 10 DINING · HOURS · DIRECT CALL
+                    </span>
+                    <h4 className="font-bold text-sm sm:text-base text-white">
+                      🍽️ {resort.name} 부근 구글 평점 상위 10개 맛집
+                    </h4>
                   </div>
-                );
-              })}
-            </div>
-          </div>
+                  <span className="text-[11px] text-sky-300 font-medium">
+                    📞 모바일에서 전화번호 터치 시 즉시 전화 연결
+                  </span>
+                </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-            <div className="bg-slate-950/60 rounded-lg p-3.5 border border-slate-800">
-              <h4 className="font-semibold text-sm text-white mb-2">곤돌라 · 리프트 · 로프웨이</h4>
-              <ul className="space-y-1.5 text-xs sm:text-sm">
-                {resort.lifts.map((l, idx) => (
-                  <li key={idx} className="flex items-center justify-between border-b border-slate-800/70 pb-1.5 last:border-none">
-                    <span>{l.name} <span className="text-xs text-slate-400">({l.type})</span></span>
-                    <span className="text-sky-300 font-medium">{l.status}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                  {resort.topRestaurants.map((place) => (
+                    <div
+                      key={place.rank}
+                      onClick={(e) => handleOpenRestaurantNavi(resort, place, e)}
+                      role="button"
+                      tabIndex={0}
+                      className="rounded-lg bg-slate-900/90 hover:bg-slate-800/90 border border-slate-800 hover:border-amber-400/50 p-3 transition flex flex-col justify-between gap-2 cursor-pointer"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-start gap-2.5 min-w-0">
+                          <span
+                            className={`w-6 h-6 rounded-md text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5 ${
+                              place.rank <= 3
+                                ? "bg-amber-400 text-slate-950"
+                                : "bg-slate-800 text-slate-300 border border-slate-700"
+                            }`}
+                          >
+                            {place.rank}
+                          </span>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="text-xs sm:text-sm font-bold text-white truncate">
+                                {place.name}
+                              </span>
+                              <span className="text-[11px] px-1.5 py-0.2 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 font-bold shrink-0">
+                                ★ {place.rating.toFixed(1)}
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-slate-300 truncate mt-0.5">
+                              <span className="text-sky-300">{place.category}</span> · {place.menu}
+                            </p>
+                          </div>
+                        </div>
 
-            <div className="bg-slate-950/60 rounded-lg p-3.5 border border-slate-800">
-              <h4 className="font-semibold text-sm text-white mb-2">슬로프 · 코스 현황</h4>
-              <ul className="space-y-1.5 text-xs sm:text-sm">
-                {resort.slopes.map((s, idx) => (
-                  <li key={idx} className="flex items-center justify-between border-b border-slate-800/70 pb-1.5 last:border-none">
-                    <span>{s.name} <span className="text-xs text-slate-400">({s.level})</span></span>
-                    <span className="text-emerald-300 font-medium">{s.status}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <a
+                            href={buildGoogleMapsPlaceDirectionsUrl(place, userLoc)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={(e) => e.stopPropagation()}
+                            className="px-2 py-1 rounded-md text-[11px] font-bold bg-emerald-500/15 hover:bg-emerald-500 hover:text-slate-950 text-emerald-300 border border-emerald-400/40 transition whitespace-nowrap"
+                          >
+                            🗺️ 구글맵
+                          </a>
+                          {isDomestic && (
+                            <button
+                              type="button"
+                              onClick={(e) => handleOpenRestaurantNavi(resort, place, e)}
+                              className="px-2 py-1 rounded-md text-[11px] font-bold bg-blue-500/15 hover:bg-blue-500 hover:text-white text-blue-300 border border-blue-400/40 transition whitespace-nowrap"
+                            >
+                              🧭 티맵
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="pl-8 space-y-1 border-t border-slate-800/80 pt-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                          <span className="text-slate-300">
+                            🕒 <strong className="text-slate-200 font-medium">영업:</strong> {place.hours}
+                          </span>
+                          <a
+                            href={place.telHref}
+                            onClick={(e) => handleCallPlace(place, e)}
+                            title={`${place.name} 전화 걸기 (${place.phone})`}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sky-500/15 hover:bg-sky-500 hover:text-slate-950 text-sky-300 border border-sky-400/40 font-bold transition whitespace-nowrap"
+                          >
+                            📞 {place.phone}
+                          </a>
+                        </div>
+
+                        <div className="text-[10px] text-emerald-300 font-semibold">
+                          🚗 내 현위치 출발: {place.userDrive.distanceText} · {place.userDrive.durationText}
+                        </div>
+                        <div className="text-[10px] text-slate-400">
+                          ⛷️ 스키장 출발: {place.resortDrive.distanceText} ({place.resortDrive.durationText})
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* 일본 스키장 전용: 스키 후 추천 근처 온천 (입욕료 · 당일 운영시간 · 원터치 전화 연결 · 스키장 기준 거리/소요시간) */}
+            {!isDomestic && resort.nearbyOnsens && resort.nearbyOnsens.length > 0 && (
+              <div className="bg-slate-950/75 rounded-xl p-3.5 sm:p-4 border border-rose-500/35 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
+                  <div>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-rose-400">
+                      APRÈS-SKI ONSEN · HOURS · DIRECT CALL
+                    </span>
+                    <h4 className="font-bold text-sm sm:text-base text-white">
+                      ♨️ {resort.name} 스키 후 추천 근처 온천 (입욕료 · 당일 운영시간 · 전화연결)
+                    </h4>
+                  </div>
+                  <span className="text-[11px] text-rose-300 font-medium">
+                    📞 전화번호 터치 시 즉시 발신 (+81)
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                  {resort.nearbyOnsens.map((onsen, idx) => (
+                    <div
+                      key={idx}
+                      className="rounded-lg bg-slate-900/90 border border-slate-800 hover:border-rose-400/50 p-3 transition flex flex-col justify-between gap-2"
+                    >
+                      <div className="flex items-start justify-between gap-2.5">
+                        <div className="space-y-1 min-w-0">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="text-xs sm:text-sm font-bold text-white">
+                              ♨️ {onsen.name}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="text-[11px] px-2 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30 font-bold">
+                              💴 {onsen.fee}
+                            </span>
+                            <span className="text-[11px] text-sky-300 font-medium">
+                              {onsen.waterType}
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-slate-300">
+                            {onsen.note}
+                          </p>
+                        </div>
+
+                        <a
+                          href={buildGoogleMapsFromResortToPlaceUrl(resort, onsen)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={(e) => e.stopPropagation()}
+                          className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-rose-500/20 hover:bg-rose-500 hover:text-white text-rose-300 border border-rose-400/40 transition shrink-0 whitespace-nowrap"
+                        >
+                          🗺️ 스키장→온천
+                        </a>
+                      </div>
+
+                      <div className="space-y-1 border-t border-slate-800/80 pt-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                          <span className="text-slate-300">
+                            🕒 <strong className="text-slate-200 font-medium">당일 입욕:</strong> {onsen.hours}
+                          </span>
+                          <a
+                            href={onsen.telHref}
+                            onClick={(e) => handleCallPlace(onsen, e)}
+                            title={`${onsen.name} 전화 걸기 (${onsen.phone})`}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-500/15 hover:bg-rose-500 hover:text-white text-rose-200 border border-rose-400/40 font-bold transition whitespace-nowrap"
+                          >
+                            📞 {onsen.phone}
+                          </a>
+                        </div>
+
+                        <p className="text-[11px] text-amber-300 font-semibold">
+                          🚗 {resort.name} 기준: {onsen.resortDrive.distanceText} · {onsen.resortDrive.durationText}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
-        </div>
-      );
+        );
+      };
 
       const renderRankingBoard = ({ title, subtitle, badgeText, accent, items }) => {
         const accentMap = {
@@ -1453,7 +2401,7 @@
 
       return (
         <div className="max-w-7xl mx-auto px-3 py-3 sm:p-6 space-y-3.5 sm:space-y-5">
-          {/* 컴팩트 네비게이션 바 (모바일 화면 정보량 확보용 소형 버튼) */}
+          {/* 컴팩트 네비게이션 바 */}
           <nav className="sticky top-0 z-20 rounded-xl bg-slate-950/95 backdrop-blur border border-slate-800 p-2 space-y-1.5 shadow-md">
             <div className="flex items-center gap-1.5">
               <button
@@ -1609,7 +2557,7 @@
                                 <div className="flex items-center gap-2 mt-0.5">
                                   <h3 className="text-base sm:text-lg font-semibold text-white">{r.name}</h3>
                                   <span className="text-[11px] text-sky-400 font-medium">
-                                    {active ? "▲ 접기" : "▼ 상세"}
+                                    {active ? "▲ 접기" : r.region === "국내" ? "▼ 상세·맛집10" : "▼ 상세·맛집·온천"}
                                   </span>
                                 </div>
                               </div>
