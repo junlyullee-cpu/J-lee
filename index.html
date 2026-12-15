@@ -18,7 +18,6 @@
   <script type="text/babel">
     const { useState, useEffect, useMemo, useCallback } = React;
 
-    // 기본 위치: 서울 용산구 한남동 (GPS 미허용 시 자동 적용)
     const DEFAULT_LOCATION = {
       lat: 37.5345,
       lon: 127.0026,
@@ -287,7 +286,16 @@
       }
     ];
 
-    // 하버사인 공식으로 직선거리(km) 계산
+    // 구글맵 길찾기 URL 생성 (목적지 좌표 + 현재 출발지 좌표 자동 세팅)
+    const buildGoogleMapsDirectionsUrl = (resort, originLoc) => {
+      const dest = encodeURIComponent(`${resort.lat},${resort.lon}`);
+      const originParam =
+        originLoc && typeof originLoc.lat === "number" && typeof originLoc.lon === "number"
+          ? `&origin=${encodeURIComponent(`${originLoc.lat},${originLoc.lon}`)}`
+          : "";
+      return `https://www.google.com/maps/dir/?api=1${originParam}&destination=${dest}&travelmode=driving`;
+    };
+
     const calcDistanceKm = (lat1, lon1, lat2, lon2) => {
       const toRad = (v) => (v * Math.PI) / 180;
       const R = 6371;
@@ -300,7 +308,6 @@
       return Number((R * c).toFixed(1));
     };
 
-    // 거리 기반 예상 이동 시간 안내 (국내 차량 / 해외 항공+렌터카)
     const formatTravelEstimate = (km, region) => {
       if (region === "해외") {
         return `직선 ${km.toLocaleString()}km · 항공+차량 약 4.5~5.5시간`;
@@ -409,7 +416,6 @@
       };
     };
 
-    // 현재 위치 거리 + 기상 + 개장 상태 + 내장객 혼잡도 통합 점수 계산
     const evaluateResortRank = (r, crowdInfo) => {
       const slopeRatio = r.slopesTotal > 0 ? r.slopesOpen / r.slopesTotal : 0;
       const liftRatio = r.liftsTotal > 0 ? r.liftsOpen / r.liftsTotal : 0;
@@ -427,7 +433,6 @@
       const openScore = Math.round(slopeRatio * 18 + liftRatio * 13);
       const tempBonus = r.tempTop <= -3 ? 6 : r.tempTop <= 0 ? 3 : 0;
       const snowBonus = Math.min(8, Math.round(r.snowDepth / 22 + snow7d * 0.25));
-      // 국내 스키장은 현재 위치 접근성(50km 이내 초근접 보너스) 반영
       const distanceBonus =
         r.region === "국내"
           ? r.distanceKm <= 50
@@ -460,6 +465,7 @@
       const [justRefreshed, setJustRefreshed] = useState(false);
       const [userLoc, setUserLoc] = useState(DEFAULT_LOCATION);
       const [locStatus, setLocStatus] = useState("기본 좌표 적용됨");
+      const [navNotice, setNavNotice] = useState("");
 
       const detectUserLocation = useCallback(() => {
         if (!navigator.geolocation) {
@@ -483,6 +489,16 @@
           { timeout: 6000 }
         );
       }, []);
+
+      const handleOpenGoogleMapsRoute = useCallback(
+        (resort) => {
+          const url = buildGoogleMapsDirectionsUrl(resort, userLoc);
+          window.open(url, "_blank", "noopener,noreferrer");
+          setNavNotice(`${resort.name} (${resort.lat.toFixed(4)}, ${resort.lon.toFixed(4)}) 구글맵 길안내 목적지 설정 완료`);
+          setTimeout(() => setNavNotice(""), 4000);
+        },
+        [userLoc]
+      );
 
       const handleRefreshNow = useCallback(async () => {
         if (loading) return;
@@ -714,9 +730,14 @@
             </div>
           </header>
 
+          {navNotice && (
+            <div className="rounded-lg bg-emerald-950/50 border border-emerald-500/40 px-4 py-2.5 text-xs text-emerald-200 font-medium">
+              🗺️ {navNotice}
+            </div>
+          )}
+
           {/* 최상단: 내 위치 기반 추천 순위 (국내 / 해외) */}
           <section className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            {/* 국내 순위 */}
             <div className="rounded-xl bg-gradient-to-br from-slate-900 via-slate-900 to-sky-950/30 border border-slate-800 p-4 space-y-3">
               <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
                 <div>
@@ -772,7 +793,6 @@
               </div>
             </div>
 
-            {/* 해외 홋카이도 순위 */}
             <div className="rounded-xl bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950/25 border border-slate-800 p-4 space-y-3">
               <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
                 <div>
@@ -840,13 +860,15 @@
             {nearby50kmResorts.length > 0 ? (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {nearby50kmResorts.map((r) => (
-                  <button
+                  <div
                     key={r.id}
-                    type="button"
-                    onClick={() => handleSelectFromRank(r)}
-                    className="text-left rounded-lg bg-slate-900/90 hover:bg-slate-900 border border-slate-800 hover:border-indigo-400/50 p-3.5 transition flex items-center justify-between gap-3"
+                    className="rounded-lg bg-slate-900/90 border border-slate-800 hover:border-indigo-400/50 p-3.5 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                   >
-                    <div className="space-y-1 min-w-0">
+                    <button
+                      type="button"
+                      onClick={() => handleSelectFromRank(r)}
+                      className="text-left space-y-1 min-w-0 flex-1"
+                    >
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="font-bold text-white">{r.name}</span>
                         <span className={`text-[11px] px-2 py-0.5 rounded-full border ${badgeStyle(r.statusTone)}`}>
@@ -857,9 +879,16 @@
                       <div className="text-xs text-slate-400">
                         정상 {r.tempTop}°C / 베이스 {r.tempBase}°C · 리프트 {r.liftsOpen}/{r.liftsTotal} · 슬로프 {r.slopesOpen}/{r.slopesTotal}
                       </div>
-                    </div>
-                    <span className="text-xs text-sky-300 shrink-0 font-medium">상세보기 →</span>
-                  </button>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleOpenGoogleMapsRoute(r)}
+                      className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-400/40 transition shrink-0"
+                    >
+                      🗺️ 구글맵 길안내
+                    </button>
+                  </div>
                 ))}
               </div>
             ) : (
@@ -948,6 +977,13 @@
                   </p>
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={() => handleOpenGoogleMapsRoute(selected)}
+                    className="text-xs px-3.5 py-1.5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 border border-emerald-300 transition font-bold shadow-sm"
+                  >
+                    🗺️ 구글맵 목적지 길안내 ↗
+                  </button>
                   <span className={`text-xs px-3 py-1 rounded-full border ${crowdBadgeStyle(selected.crowdLevel)}`}>
                     내장객 상태: {selected.crowdLevel}
                   </span>
