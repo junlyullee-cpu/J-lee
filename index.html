@@ -24,12 +24,46 @@
       label: "서울 용산구 한남동 (기본 기준)"
     };
 
+    const NEW_CHITOSE_AIRPORT = {
+      lat: 42.7752,
+      lon: 141.6923,
+      label: "신치토세공항 (CTS)"
+    };
+
+    const HANEDA_AIRPORT = {
+      lat: 35.5494,
+      lon: 139.7798,
+      label: "도쿄 하네다공항 (HND)"
+    };
+
+    const QUICK_TEST_LOCATIONS = [
+      { key: "KR", label: "🇰🇷 한남동", lat: 37.5345, lon: 127.0026, desc: "서울 용산구 한남동 (테스트)" },
+      { key: "HND", label: "🇯🇵 하네다", lat: 35.5494, lon: 139.7798, desc: "일본 도쿄 하네다공항 현위치 (테스트)" },
+      { key: "SPK", label: "🇯🇵 삿포로", lat: 43.0687, lon: 141.3508, desc: "일본 홋카이도 삿포로역 현위치 (테스트)" },
+      { key: "HKB", label: "🇯🇵 하쿠바", lat: 36.6982, lon: 137.8619, desc: "일본 나가노 하쿠바역 현위치 (테스트)" }
+    ];
+
+    // 체류 권역 판별: "HOKKAIDO" | "MAINLAND_JP" | "KOREA"
+    const getLocationZone = (lat, lon) => {
+      if (typeof lat !== "number" || typeof lon !== "number") return "KOREA";
+      // 홋카이도 본섬 권역 (북위 41.35° ~ 45.6°, 동경 139.3° ~ 145.9°)
+      if (lat >= 41.35 && lat <= 45.6 && lon >= 139.3 && lon <= 145.9) {
+        return "HOKKAIDO";
+      }
+      // 일본 본섬(혼슈·규슈·시코쿠) 권역 (북위 30.0° ~ 41.35°, 동경 129.0° ~ 142.5°)
+      if (lat >= 30.0 && lat < 41.35 && lon >= 129.0 && lon <= 142.5) {
+        return "MAINLAND_JP";
+      }
+      return "KOREA";
+    };
+
     const RESORTS_BASE = [
+      // ===== 국내 =====
       {
         id: "gonjiam",
         name: "곤지암 리조트",
         region: "국내",
-        areaLabel: "경기 광주 · 반경 50km 내",
+        areaLabel: "경기 광주 · 수도권 근교",
         lat: 37.3374,
         lon: 127.2946,
         topDiff: -1.6,
@@ -55,7 +89,7 @@
         id: "jisan",
         name: "지산 포레스트 리조트",
         region: "국내",
-        areaLabel: "경기 이천 · 반경 50km 내",
+        areaLabel: "경기 이천 · 수도권 근교",
         lat: 37.2167,
         lon: 127.3450,
         topDiff: -1.5,
@@ -186,16 +220,17 @@
           { name: "재즈", level: "중급", status: "보강/오픈" }
         ]
       },
+
+      // ===== 홋카이도 (신치토세공항 CTS 기준 도로 거리/시간) =====
       {
         id: "niseko",
         name: "니세코 유나이티드",
-        region: "해외",
+        region: "홋카이도",
         areaLabel: "홋카이도 · 안누푸리",
         lat: 42.8623,
         lon: 140.6874,
-        airRoadLabel: "비행기 + 차량(110km)",
-        airRoadShort: "비행기 + 차량(110km)",
-        flightCarMinutes: 300,
+        airportRoadKm: 110,
+        airportDriveMinutes: 125, // 약 2시간 5분
         topDiff: -5.5,
         fallbackTop: -12.4,
         fallbackBase: -6.9,
@@ -224,13 +259,12 @@
       {
         id: "rusutsu",
         name: "루스츠 리조트",
-        region: "해외",
+        region: "홋카이도",
         areaLabel: "홋카이도 · 루스츠",
         lat: 42.7483,
         lon: 140.9036,
-        airRoadLabel: "비행기 + 차량(87.2km)",
-        airRoadShort: "비행기 + 차량(87.2km)",
-        flightCarMinutes: 300,
+        airportRoadKm: 87,
+        airportDriveMinutes: 95, // 약 1시간 35분
         topDiff: -5.2,
         fallbackTop: -13.0,
         fallbackBase: -7.8,
@@ -256,15 +290,78 @@
         ]
       },
       {
+        id: "teine",
+        name: "삿포로 테이네 (Teine)",
+        region: "홋카이도",
+        areaLabel: "홋카이도 · 삿포로 시내 근교",
+        lat: 43.0772,
+        lon: 141.1961,
+        airportRoadKm: 62,
+        airportDriveMinutes: 60, // 약 1시간 (삿포로자동차도 경유)
+        topDiff: -5.0,
+        fallbackTop: -11.5,
+        fallbackBase: -6.5,
+        fallbackSnow: 140,
+        isSkiable: true,
+        status: "하이랜드·올림피아 오픈",
+        statusTone: "emerald",
+        snowQuality: "드라이 파우더 / 올림픽 코스",
+        note: "삿포로 시내 중심에서 차량 40분 거리 · 이시카리만 조망",
+        officialUrl: "https://sapporo-teine.com/snow/lang/en/",
+        liftsOpen: 6,
+        liftsTotal: 9,
+        slopesOpen: 11,
+        slopesTotal: 15,
+        crowdBaseLevel: "여유",
+        crowdDetail: "삿포로 당일치기 최적 · 평일 대기 2~4분 내외",
+        lifts: [
+          { name: "서밋 익스프레스 · 패러다이스 리프트", type: "리프트", status: "운행중" }
+        ],
+        slopes: [
+          { name: "여자 대회전 · 내추럴 · 시티뷰 코스", level: "초급~최상급", status: "오픈(11/15)" }
+        ]
+      },
+      {
+        id: "kiroro",
+        name: "키로로 스노우 월드",
+        region: "홋카이도",
+        areaLabel: "홋카이도 · 아카이가와",
+        lat: 43.0728,
+        lon: 140.9853,
+        airportRoadKm: 98,
+        airportDriveMinutes: 90, // 약 1시간 30분 (삿포로자동차도 경유)
+        topDiff: -5.4,
+        fallbackTop: -12.6,
+        fallbackBase: -7.2,
+        fallbackSnow: 175,
+        isSkiable: true,
+        status: "곤돌라·파우더 존 운영",
+        statusTone: "emerald",
+        snowQuality: "초경량 파우더 / 트리런",
+        note: "적설량 최상위권 · 삿포로·오타루에서 차량 50분대 접근",
+        officialUrl: "https://www.kiroro.co.jp/snow/",
+        liftsOpen: 7,
+        liftsTotal: 9,
+        slopesOpen: 17,
+        slopesTotal: 23,
+        crowdBaseLevel: "여유",
+        crowdDetail: "넓은 슬로프 면적 대비 혼잡도 낮음",
+        lifts: [
+          { name: "키로로 곤돌라 · 아사리 제2 익스프레스", type: "곤돌라/리프트", status: "운행중" }
+        ],
+        slopes: [
+          { name: "아사리 · 나가미네 메인 및 파우더 코스", level: "초급~상급", status: "오픈(17/23)" }
+        ]
+      },
+      {
         id: "asahidake",
         name: "다이세츠산 아사히다케",
-        region: "해외",
+        region: "홋카이도",
         areaLabel: "홋카이도 · 다이세츠산 국립공원",
         lat: 43.6531,
         lon: 142.7967,
-        airRoadLabel: "비행기 + 차량(36km)",
-        airRoadShort: "비행기 + 차량(36km)",
-        flightCarMinutes: 330,
+        airportRoadKm: 215,
+        airportDriveMinutes: 195, // 약 3시간 15분 (도오자동차도 경유)
         topDiff: -6.4,
         fallbackTop: -13.0,
         fallbackBase: -6.6,
@@ -292,43 +389,279 @@
         slopes: [
           { name: "A·B·C·D 코스 및 백컨트리 구역", level: "비압설/BC", status: "전면 불가 (적설조사 대기)" }
         ]
+      },
+
+      // ===== 나가노 (도쿄 하네다공항 HND 기준 도로 거리/시간) =====
+      {
+        id: "happoone",
+        name: "하쿠바 핫포오네 (Happo-one)",
+        region: "나가노",
+        areaLabel: "나가노 · 하쿠바 밸리",
+        lat: 36.7019,
+        lon: 137.8350,
+        airportRoadKm: 295,
+        airportDriveMinutes: 235, // 약 3시간 55분
+        topDiff: -6.5,
+        fallbackTop: -11.8,
+        fallbackBase: -5.3,
+        fallbackSnow: 135,
+        isSkiable: true,
+        status: "상·중단 주요 코스 오픈",
+        statusTone: "emerald",
+        snowQuality: "알파인 파우더 / 압설",
+        note: "아담 곤돌라 및 파노라마·우사기다이라 상단 슬로프 가동",
+        officialUrl: "https://www.happo-one.jp/en/",
+        liftsOpen: 10,
+        liftsTotal: 22,
+        slopesOpen: 9,
+        slopesTotal: 16,
+        crowdBaseLevel: "보통",
+        crowdDetail: "하쿠바 대표 월드컵 코스 · 오전 아담 곤돌라 대기 5~8분 내외",
+        lifts: [
+          { name: "핫포 곤돌라 '아담'", type: "곤돌라", status: "운행중" },
+          { name: "우사기다이라 · 파노라마 페어/쿼드", type: "리프트", status: "운행중" }
+        ],
+        slopes: [
+          { name: "우사기다이라 · 파노라마 코스", level: "중급~상급", status: "오픈(9/16)" }
+        ]
+      },
+      {
+        id: "goryu",
+        name: "에이블 하쿠바 고류 (Goryu)",
+        region: "나가노",
+        areaLabel: "나가노 · 하쿠바 카미시로",
+        lat: 36.6631,
+        lon: 137.8325,
+        airportRoadKm: 290,
+        airportDriveMinutes: 230, // 약 3시간 50분
+        topDiff: -6.0,
+        fallbackTop: -11.0,
+        fallbackBase: -5.0,
+        fallbackSnow: 130,
+        isSkiable: true,
+        status: "알프스다이라 오픈 · 나이터 운영",
+        statusTone: "emerald",
+        snowQuality: "드라이 스노우 / 압설",
+        note: "상단 알프스다이라 및 토오미 게렌데 운영 · 하쿠바47과 상단 연결",
+        officialUrl: "https://www.hakubaescal.com/winter-en/",
+        liftsOpen: 7,
+        liftsTotal: 12,
+        slopesOpen: 10,
+        slopesTotal: 15,
+        crowdBaseLevel: "보통",
+        crowdDetail: "토오미 하단 가족·초중급 및 상단 알프스다이라 파우더 분산",
+        lifts: [
+          { name: "고류 텔레캐빈 곤돌라", type: "곤돌라", status: "운행중" },
+          { name: "알프스 제1·제3 / 토오미 리프트", type: "리프트", status: "운행중" }
+        ],
+        slopes: [
+          { name: "알프스다이라 · 토오미 메인 코스", level: "초급~상급", status: "오픈(10/15)" }
+        ]
+      },
+      {
+        id: "hakuba47",
+        name: "하쿠바47 윈터 스포츠 파크",
+        region: "나가노",
+        areaLabel: "나가노 · 하쿠바 (고류 연결)",
+        lat: 36.6789,
+        lon: 137.8267,
+        airportRoadKm: 292,
+        airportDriveMinutes: 233, // 약 3시간 53분
+        topDiff: -6.1,
+        fallbackTop: -11.2,
+        fallbackBase: -5.1,
+        fallbackSnow: 135,
+        isSkiable: true,
+        status: "곤돌라·상단 코스 오픈",
+        statusTone: "emerald",
+        snowQuality: "북사면 드라이 파우더",
+        note: "북향 사면 설질 우수 · 고류와 공동 리프트권 및 상단 루트 연결",
+        officialUrl: "https://www.hakuba47.co.jp/winter/en/",
+        liftsOpen: 4,
+        liftsTotal: 6,
+        slopesOpen: 6,
+        slopesTotal: 8,
+        crowdBaseLevel: "여유",
+        crowdDetail: "북사면 설질 유지력 우수 · 고류 방면 분산으로 대기 적은 편",
+        lifts: [
+          { name: "Line-8 곤돌라", type: "곤돌라", status: "운행중" },
+          { name: "Line-A · Line-C 쿼드 리프트", type: "리프트", status: "운행중" }
+        ],
+        slopes: [
+          { name: "루트 1 · 루트 8 (고류 연결)", level: "초중급~상급", status: "오픈(6/8)" }
+        ]
+      },
+      {
+        id: "cortina",
+        name: "하쿠바 코르티나 스키장",
+        region: "나가노",
+        areaLabel: "나가노 · 오타리 (하쿠바 북단)",
+        lat: 36.7744,
+        lon: 137.8836,
+        airportRoadKm: 310,
+        airportDriveMinutes: 248, // 약 4시간 8분
+        topDiff: -6.3,
+        fallbackTop: -11.6,
+        fallbackBase: -5.3,
+        fallbackSnow: 155,
+        isSkiable: true,
+        status: "트리런·파우더 오픈",
+        statusTone: "emerald",
+        snowQuality: "하쿠바 밸리 최다 적설 · 트리런",
+        note: "노리쿠라 온천 스키장과 연결 · 딥 파우더 및 트리런 명소",
+        officialUrl: "https://www.hgp.co.jp/cortina/ski/en/",
+        liftsOpen: 5,
+        liftsTotal: 7,
+        slopesOpen: 11,
+        slopesTotal: 16,
+        crowdBaseLevel: "보통",
+        crowdDetail: "파우더 데이 오전 제2쿼드 리프트 집중 외 비교적 원활",
+        lifts: [
+          { name: "제2쿼드 · 제4페어 리프트", type: "리프트", status: "운행중" }
+        ],
+        slopes: [
+          { name: "이케다 · 히에다야마 트리런 코스", level: "중급~최상급", status: "오픈(11/16)" }
+        ]
+      },
+      {
+        id: "shigakogen",
+        name: "시가코겐 스키장",
+        region: "나가노",
+        areaLabel: "나가노 · 야마노우치",
+        lat: 36.7436,
+        lon: 138.5161,
+        airportRoadKm: 245,
+        airportDriveMinutes: 205, // 약 3시간 25분
+        topDiff: -6.2,
+        fallbackTop: -12.1,
+        fallbackBase: -5.9,
+        fallbackSnow: 125,
+        isSkiable: true,
+        status: "고지대 다수 에어리어 오픈",
+        statusTone: "emerald",
+        snowQuality: "드라이 스노우 / 압설",
+        note: "해발 고지대 설질 안정적 · 일본 최대 규모 연결 스키 에어리어",
+        officialUrl: "https://shigakogen-ski.com/en/",
+        liftsOpen: 18,
+        liftsTotal: 42,
+        slopesOpen: 22,
+        slopesTotal: 70,
+        crowdBaseLevel: "여유",
+        crowdDetail: "넓은 고원 에어리어 분산으로 혼잡도 낮음",
+        lifts: [
+          { name: "야케비타이 / 오쿠시가 / 이치노세 주요 리프트", type: "곤돌라/리프트", status: "운행중" }
+        ],
+        slopes: [
+          { name: "고지대 메인 압설 코스", level: "초중급~상급", status: "오픈(22/70)" }
+        ]
+      },
+      {
+        id: "nozawa",
+        name: "노자와 온센 스키장",
+        region: "나가노",
+        areaLabel: "나가노 · 노자와온센",
+        lat: 36.9214,
+        lon: 138.4486,
+        airportRoadKm: 272,
+        airportDriveMinutes: 220, // 약 3시간 40분
+        topDiff: -5.8,
+        fallbackTop: -10.5,
+        fallbackBase: -4.7,
+        fallbackSnow: 115,
+        isSkiable: true,
+        status: "주요 코스 오픈 · 주간 운영",
+        statusTone: "emerald",
+        snowQuality: "드라이 파우더 / 압설",
+        note: "나가사카 곤돌라 및 하·중단 주요 코스 운영",
+        officialUrl: "https://nozawaski.com/en/",
+        liftsOpen: 11,
+        liftsTotal: 18,
+        slopesOpen: 18,
+        slopesTotal: 36,
+        crowdBaseLevel: "보통",
+        crowdDetail: "평일 중·하단 코스 쾌적 · 나가사카 곤돌라 오전 시간대 보통 수준",
+        lifts: [
+          { name: "나가사카 곤돌라", type: "곤돌라", status: "운행중" },
+          { name: "히카게 / 카라사와 / 우에노다이라 연계 리프트", type: "리프트", status: "부분 운행중" }
+        ],
+        slopes: [
+          { name: "히카게 · 나가사카 하중단 코스", level: "초중급~상급", status: "오픈(18/36)" }
+        ]
+      },
+      {
+        id: "akakura",
+        name: "아카쿠라 칸코 리조트",
+        region: "나가노",
+        areaLabel: "묘코 · 아카쿠라온센",
+        lat: 36.8975,
+        lon: 138.1631,
+        airportRoadKm: 288,
+        airportDriveMinutes: 228, // 약 3시간 48분
+        topDiff: -5.4,
+        fallbackTop: -9.8,
+        fallbackBase: -4.4,
+        fallbackSnow: 120,
+        isSkiable: true,
+        status: "부분 오픈 · 주간 운영",
+        statusTone: "emerald",
+        snowQuality: "파우더 / 롱런 압설",
+        note: "묘코 고원 대표 롱런 코스 · 풍부한 적설량",
+        officialUrl: "https://akakura.gr.jp/",
+        liftsOpen: 4,
+        liftsTotal: 7,
+        slopesOpen: 6,
+        slopesTotal: 10,
+        crowdBaseLevel: "여유",
+        crowdDetail: "묘코 일대 주중 비교적 여유 · 롱런 슬로프 회전율 양호",
+        lifts: [
+          { name: "칸코 제1·제2 리프트", type: "리프트", status: "운행중" },
+          { name: "상단 고원 리프트", type: "리프트", status: "적설 순차 가동" }
+        ],
+        slopes: [
+          { name: "호텔 앞 · 롱런 메인 코스", level: "초중급~상급", status: "오픈(6/10)" }
+        ]
+      },
+      {
+        id: "lotte_arai",
+        name: "롯데 아라이 리조트",
+        region: "나가노",
+        areaLabel: "묘코 · 오케나시산",
+        lat: 36.9939,
+        lon: 138.2414,
+        airportRoadKm: 302,
+        airportDriveMinutes: 240, // 약 4시간 0분
+        topDiff: -5.6,
+        fallbackTop: -10.2,
+        fallbackBase: -4.6,
+        fallbackSnow: 145,
+        isSkiable: true,
+        status: "곤돌라·주요 코스 운영",
+        statusTone: "emerald",
+        snowQuality: "딥 파우더 / 프리라이드",
+        note: "오케나시산 적설 풍부 · 대형 프리라이드 존 운영",
+        officialUrl: "https://www.lottehotel.com/arai-resort/ko.html",
+        liftsOpen: 4,
+        liftsTotal: 5,
+        slopesOpen: 8,
+        slopesTotal: 14,
+        crowdBaseLevel: "여유",
+        crowdDetail: "프리라이드·중상급 슬로프 중심 운영 · 대기 시간 짧은 편",
+        lifts: [
+          { name: "아라이 곤돌라", type: "곤돌라", status: "운행중" },
+          { name: "젠 / 마미나미 리프트", type: "리프트", status: "부분 운행중" }
+        ],
+        slopes: [
+          { name: "젠 · 마미나미 압설 및 프리라이드 존", level: "초중급~상급", status: "오픈(8/14)" }
+        ]
       }
     ];
 
-    const buildGoogleMapsDirectionsUrl = (resort, originLoc) => {
-      const dest = encodeURIComponent(`${resort.lat},${resort.lon}`);
-      const originParam =
-        originLoc && typeof originLoc.lat === "number" && typeof originLoc.lon === "number"
-          ? `&origin=${encodeURIComponent(`${originLoc.lat},${originLoc.lon}`)}`
-          : "";
-      return `https://www.google.com/maps/dir/?api=1${originParam}&destination=${dest}&travelmode=driving`;
-    };
-
-    const buildTmapUrl = (resort) => {
-      const name = encodeURIComponent(resort.name);
-      return `tmap://route?rGoName=${name}&rGoX=${resort.lon}&rGoY=${resort.lat}`;
-    };
-
-    const buildKakaoNaviUrls = (resort) => {
-      const name = encodeURIComponent(resort.name);
-      return {
-        appScheme: `kakaonavi://navigate?name=${name}&x=${resort.lon}&y=${resort.lat}&coord_type=wgs84`,
-        webFallback: `https://map.kakao.com/link/to/${name},${resort.lat},${resort.lon}`
-      };
-    };
-
-    const isMobileDevice = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-
-    const calcDistanceKm = (lat1, lon1, lat2, lon2) => {
-      const toRad = (v) => (v * Math.PI) / 180;
-      const R = 6371;
-      const dLat = toRad(lat2 - lat1);
-      const dLon = toRad(lon2 - lon1);
-      const a =
-        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
-      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-      return Number((R * c).toFixed(1));
+    const formatDurationKorean = (totalMin) => {
+      const hrs = Math.floor(totalMin / 60);
+      const mins = totalMin % 60;
+      if (hrs > 0 && mins > 0) return `차량 약 ${hrs}시간 ${mins}분`;
+      if (hrs > 0) return `차량 약 ${hrs}시간`;
+      return `차량 약 ${mins}분`;
     };
 
     const formatEtaClock = (baseDate, addMinutes) => {
@@ -342,31 +675,92 @@
       return `${dayPrefix}${ampm} ${h12}:${m} 도착 예정`;
     };
 
-    const buildTravelDetails = (resort, straightKm, baseDate) => {
-      if (resort.region === "해외") {
-        const totalMin = resort.flightCarMinutes || 300;
+    const calcDistanceKm = (lat1, lon1, lat2, lon2) => {
+      const toRad = (v) => (v * Math.PI) / 180;
+      const R = 6371;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      return Number((R * c).toFixed(1));
+    };
+
+    // 권역별 출발지 결정:
+    // - 홋카이도 스키장: 사용자가 HOKKAIDO에 있을 때만 내 현위치, 아니면 신치토세공항(CTS)
+    // - 나가노 스키장: 사용자가 MAINLAND_JP(일본 본섬)에 있을 때만 내 현위치, 아니면 도쿄 하네다공항(HND)
+    // - 국내 스키장: 내 현위치
+    const resolveOriginForResort = (resort, userLoc, userZone) => {
+      if (resort.region === "홋카이도") {
+        if (userZone === "HOKKAIDO") {
+          return { origin: userLoc, isLocalGps: true, originName: "내 현위치" };
+        }
+        return { origin: NEW_CHITOSE_AIRPORT, isLocalGps: false, originName: "신치토세공항" };
+      }
+      if (resort.region === "나가노") {
+        if (userZone === "MAINLAND_JP") {
+          return { origin: userLoc, isLocalGps: true, originName: "내 현위치" };
+        }
+        return { origin: HANEDA_AIRPORT, isLocalGps: false, originName: "하네다공항" };
+      }
+      return { origin: userLoc, isLocalGps: userZone === "KOREA", originName: "내 현위치" };
+    };
+
+    const buildGoogleMapsDirectionsUrl = (resort, userLoc, userZone) => {
+      const dest = encodeURIComponent(`${resort.lat},${resort.lon}`);
+      const { origin } = resolveOriginForResort(resort, userLoc, userZone);
+      const originParam =
+        origin && typeof origin.lat === "number" && typeof origin.lon === "number"
+          ? `&origin=${encodeURIComponent(`${origin.lat},${origin.lon}`)}`
+          : "";
+      return `https://www.google.com/maps/dir/?api=1${originParam}&destination=${dest}&travelmode=driving`;
+    };
+
+    const buildTmapUrl = (resort) => {
+      const name = encodeURIComponent(resort.name);
+      return `tmap://route?rGoName=${name}&rGoX=${resort.lon}&rGoY=${resort.lat}`;
+    };
+
+    const isMobileDevice = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+
+    const buildTravelDetails = (resort, userLoc, userZone, baseDate) => {
+      const { origin, isLocalGps, originName } = resolveOriginForResort(resort, userLoc, userZone);
+      const straightKm = calcDistanceKm(origin.lat, origin.lon, resort.lat, resort.lon);
+
+      // 1) 해외 스키장인데 해당 현지 권역에 있지 않은 경우 -> 지정 공항(신치토세 / 하네다) 기준 차량 거리·소요시간만 표시
+      if (!isLocalGps && (resort.region === "홋카이도" || resort.region === "나가노")) {
+        const roadKm = resort.airportRoadKm;
+        const totalMin = resort.airportDriveMinutes;
+        const durationText = formatDurationKorean(totalMin);
         const etaText = formatEtaClock(baseDate, totalMin);
         return {
-          roadKm: null,
-          distanceLabel: resort.airRoadShort,
-          durationText: totalMin >= 330 ? "약 5시간 30분" : "약 5시간",
+          roadKm,
+          isLocalGps: false,
+          originName,
+          distanceLabel: `${originName} 차량 ${roadKm}km`,
+          durationText,
           etaText,
-          summaryText: `${resort.airRoadShort} · ${etaText}`
+          summaryText: `${originName} 출발 자동차 ${roadKm}km · ${durationText}`
         };
       }
-      const roadKm = Math.max(1, Math.round(straightKm * 1.28));
-      const totalMin = Math.round((roadKm / 62) * 60 + 15);
-      const hrs = Math.floor(totalMin / 60);
-      const mins = totalMin % 60;
-      const durationText = hrs > 0 ? `차량 약 ${hrs}시간 ${mins}분` : `차량 약 ${mins}분`;
+
+      // 2) 해당 권역 현지에 있을 때 (한국 내 국내 스키장 / 홋카이도 내 홋카이도 스키장 / 본섬 내 나가노 스키장)
+      const factor = resort.region === "국내" ? 1.28 : 1.32;
+      const roadKm = Math.max(1, Math.round(straightKm * factor));
+      const avgSpeed = resort.region === "국내" ? 62 : 64;
+      const totalMin = Math.round((roadKm / avgSpeed) * 60 + 12);
+      const durationText = formatDurationKorean(totalMin);
       const etaText = formatEtaClock(baseDate, totalMin);
 
       return {
         roadKm,
-        distanceLabel: `${roadKm}km`,
+        isLocalGps: true,
+        originName: "현위치",
+        distanceLabel: `현위치 차량 ${roadKm}km`,
         durationText,
         etaText,
-        summaryText: `${roadKm}km · ${durationText} · ${etaText}`
+        summaryText: `내 현위치 기준 자동차 ${roadKm}km · ${durationText} · ${etaText}`
       };
     };
 
@@ -484,19 +878,18 @@
       const openScore = Math.round(slopeRatio * 18 + liftRatio * 13);
       const tempBonus = r.tempTop <= -3 ? 6 : r.tempTop <= 0 ? 3 : 0;
       const snowBonus = Math.min(8, Math.round(r.snowDepth / 22 + snow7d * 0.25));
-      const distanceBonus =
-        r.region === "국내"
-          ? roadDist <= 65
-            ? 8
-            : roadDist <= 195
-            ? 4
-            : 2
-          : 0;
+      const distanceBonus = r.isLocalGps
+        ? roadDist <= 65
+          ? 8
+          : roadDist <= 195
+          ? 4
+          : 2
+        : 0;
 
       const total = Math.max(40, Math.min(99, 50 + openScore + tempBonus + snowBonus + crowdInfo.bonus + distanceBonus));
 
       const reasons = [];
-      if (r.region === "국내") reasons.push(`${roadDist}km`);
+      reasons.push(r.distanceLabel);
       reasons.push(`내장객 ${crowdInfo.level}`);
       reasons.push(`슬로프 ${r.slopesOpen}/${r.slopesTotal}면`);
       if (r.tempTop <= -3.5) reasons.push(`정상 ${r.tempTop}°C`);
@@ -506,17 +899,37 @@
     };
 
     function App() {
-      const [filter, setFilter] = useState("ALL");
+      const [page, setPage] = useState("HOME");
       const [selectedId, setSelectedId] = useState(null);
       const [weatherMap, setWeatherMap] = useState({});
       const [lastUpdated, setLastUpdated] = useState(() => new Date());
-      const [statusMsg, setStatusMsg] = useState("이동 거리 및 예상 도착시간 계산 중...");
       const [isLiveOk, setIsLiveOk] = useState(false);
       const [loading, setLoading] = useState(false);
       const [justRefreshed, setJustRefreshed] = useState(false);
       const [userLoc, setUserLoc] = useState(DEFAULT_LOCATION);
       const [locStatus, setLocStatus] = useState("기본 좌표 적용됨");
       const [navNotice, setNavNotice] = useState("");
+
+      const userZone = useMemo(() => getLocationZone(userLoc.lat, userLoc.lon), [userLoc]);
+
+      const zoneBadgeInfo = useMemo(() => {
+        if (userZone === "HOKKAIDO") {
+          return {
+            text: "🇯🇵 홋카이도 체류 중 (홋카이도: 현위치 · 나가노: 하네다공항 기준)",
+            tone: "bg-emerald-500/20 text-emerald-300 border-emerald-400/40"
+          };
+        }
+        if (userZone === "MAINLAND_JP") {
+          return {
+            text: "🇯🇵 일본 본섬 체류 중 (나가노: 현위치 · 홋카이도: 신치토세공항 기준)",
+            tone: "bg-amber-500/20 text-amber-300 border-amber-400/40"
+          };
+        }
+        return {
+          text: "🇰🇷 한국 체류 중 (국내: 현위치 · 홋카이도: 신치토세공항 · 나가노: 하네다공항 기준)",
+          tone: "bg-sky-500/15 text-sky-300 border-sky-500/30"
+        };
+      }, [userZone]);
 
       const showNavToast = useCallback((msg) => {
         setNavNotice(msg);
@@ -531,10 +944,19 @@
         setLocStatus("현재 GPS 위치 탐색 중...");
         navigator.geolocation.getCurrentPosition(
           (pos) => {
+            const lat = Number(pos.coords.latitude.toFixed(4));
+            const lon = Number(pos.coords.longitude.toFixed(4));
+            const zone = getLocationZone(lat, lon);
+            const zonePrefix =
+              zone === "HOKKAIDO"
+                ? "🇯🇵 홋카이도 현지 GPS"
+                : zone === "MAINLAND_JP"
+                ? "🇯🇵 일본 본섬 GPS"
+                : "🇰🇷 한국 현재 GPS";
             setUserLoc({
-              lat: Number(pos.coords.latitude.toFixed(4)),
-              lon: Number(pos.coords.longitude.toFixed(4)),
-              label: `내 현재 GPS 위치 (${pos.coords.latitude.toFixed(3)}°N, ${pos.coords.longitude.toFixed(3)}°E)`
+              lat,
+              lon,
+              label: `${zonePrefix} (${lat.toFixed(3)}°N, ${lon.toFixed(3)}°E)`
             });
             setLocStatus("실시간 GPS 위치 반영됨");
           },
@@ -546,14 +968,28 @@
         );
       }, []);
 
+      const handleApplyTestLocation = useCallback(
+        (preset) => {
+          setUserLoc({
+            lat: preset.lat,
+            lon: preset.lon,
+            label: preset.desc
+          });
+          setLocStatus("테스트 좌표 적용됨");
+          showNavToast(`📍 기준 위치가 [${preset.desc}]로 변경되었습니다.`);
+        },
+        [showNavToast]
+      );
+
       const handleOpenGoogleMapsRoute = useCallback(
         (resort, e) => {
           if (e) e.stopPropagation();
-          const url = buildGoogleMapsDirectionsUrl(resort, userLoc);
+          const url = buildGoogleMapsDirectionsUrl(resort, userLoc, userZone);
+          const { originName } = resolveOriginForResort(resort, userLoc, userZone);
           window.open(url, "_blank", "noopener,noreferrer");
-          showNavToast(`🗺️ [구글맵] ${resort.name} 운전 길안내 실행 완료`);
+          showNavToast(`🗺️ [구글맵] ${originName} → ${resort.name} 자동차 길안내 실행 완료`);
         },
-        [userLoc, showNavToast]
+        [userLoc, userZone, showNavToast]
       );
 
       const handleOpenTmapRoute = useCallback(
@@ -574,29 +1010,10 @@
         [showNavToast]
       );
 
-      const handleOpenKakaoNaviRoute = useCallback(
-        (resort, e) => {
-          if (e) e.stopPropagation();
-          const { appScheme, webFallback } = buildKakaoNaviUrls(resort);
-          if (isMobileDevice()) {
-            window.location.href = appScheme;
-            setTimeout(() => {
-              window.open(webFallback, "_blank", "noopener,noreferrer");
-            }, 1200);
-            showNavToast(`🟡 [카카오내비] ${resort.name} 길안내를 실행합니다.`);
-          } else {
-            window.open(webFallback, "_blank", "noopener,noreferrer");
-            showNavToast(`🟡 [카카오맵/내비] ${resort.name} 목적지 길찾기 창을 열었습니다.`);
-          }
-        },
-        [showNavToast]
-      );
-
       const handleRefreshNow = useCallback(async () => {
         if (loading) return;
         setLoading(true);
         setJustRefreshed(false);
-        setStatusMsg("실시간 기온·적설·거리·도착시간 동기화 중...");
 
         try {
           const lats = RESORTS_BASE.map((r) => r.lat).join(",");
@@ -649,10 +1066,8 @@
 
           setWeatherMap(nextMap);
           setIsLiveOk(true);
-          setStatusMsg("거리 · 이동시간 · 도착시간 · 실시간 기상 반영 완료");
         } catch (err) {
           setIsLiveOk(false);
-          setStatusMsg("네트워크 지연 (상단 버튼으로 재시도)");
         } finally {
           setLastUpdated(new Date());
           setLoading(false);
@@ -670,12 +1085,18 @@
         return RESORTS_BASE.map((r) => {
           const w = weatherMap[r.id];
           const fallbackWeekly = buildFallback7Days(r.fallbackBase, r.topDiff);
-          const straightKm = calcDistanceKm(userLoc.lat, userLoc.lon, r.lat, r.lon);
-          const travel = buildTravelDetails(r, straightKm, lastUpdated);
+          const travel = buildTravelDetails(r, userLoc, userZone, lastUpdated);
+
+          // 반경 50km 이내 스키장: 내 실제 현위치(userLoc) 기준 직선 50km 이내
+          const directFromUserKm = calcDistanceKm(userLoc.lat, userLoc.lon, r.lat, r.lon);
+          const isWithin50km = directFromUserKm <= 50;
+
           const merged = {
             ...r,
-            distanceKm: straightKm,
-            isWithin50km: r.region === "국내" && (travel.roadKm || 999) <= 65,
+            directFromUserKm,
+            isWithin50km,
+            isLocalGps: travel.isLocalGps,
+            originName: travel.originName,
             roadKm: travel.roadKm,
             distanceLabel: travel.distanceLabel,
             durationText: travel.durationText,
@@ -699,40 +1120,68 @@
             rankReason: evalResult.reason
           };
         });
-      }, [weatherMap, lastUpdated, userLoc]);
+      }, [weatherMap, lastUpdated, userLoc, userZone]);
 
       const nearby50kmResorts = useMemo(() => {
         return resorts
           .filter((r) => r.isWithin50km)
-          .sort((a, b) => Number(b.isSkiable) - Number(a.isSkiable) || (a.roadKm || 999) - (b.roadKm || 999));
+          .sort((a, b) => Number(b.isSkiable) - Number(a.isSkiable) || a.directFromUserKm - b.directFromUserKm);
       }, [resorts]);
+
+      const domesticResorts = useMemo(() => resorts.filter((r) => r.region === "국내"), [resorts]);
+      const hokkaidoResorts = useMemo(() => resorts.filter((r) => r.region === "홋카이도"), [resorts]);
+      const naganoResorts = useMemo(() => resorts.filter((r) => r.region === "나가노"), [resorts]);
 
       const domesticRanking = useMemo(() => {
-        return resorts
-          .filter((r) => r.region === "국내")
-          .sort((a, b) => Number(b.isSkiable) - Number(a.isSkiable) || b.rankScore - a.rankScore);
-      }, [resorts]);
+        return [...domesticResorts].sort(
+          (a, b) => Number(b.isSkiable) - Number(a.isSkiable) || b.rankScore - a.rankScore
+        );
+      }, [domesticResorts]);
 
-      const overseasRanking = useMemo(() => {
-        return resorts
-          .filter((r) => r.region === "해외")
-          .sort((a, b) => Number(b.isSkiable) - Number(a.isSkiable) || b.rankScore - a.rankScore);
-      }, [resorts]);
+      const hokkaidoRanking = useMemo(() => {
+        return [...hokkaidoResorts].sort(
+          (a, b) => Number(b.isSkiable) - Number(a.isSkiable) || b.rankScore - a.rankScore
+        );
+      }, [hokkaidoResorts]);
+
+      const naganoRanking = useMemo(() => {
+        return [...naganoResorts].sort(
+          (a, b) => Number(b.isSkiable) - Number(a.isSkiable) || b.rankScore - a.rankScore
+        );
+      }, [naganoResorts]);
 
       const visibleResorts = useMemo(() => {
-        if (filter === "ALL") return resorts;
-        if (filter === "NEAR50") return nearby50kmResorts;
-        return resorts.filter((r) => r.region === filter);
-      }, [filter, resorts, nearby50kmResorts]);
+        if (page === "NEAR50") return nearby50kmResorts;
+        if (page === "국내") return domesticResorts;
+        if (page === "홋카이도") return hokkaidoResorts;
+        if (page === "나가노") return naganoResorts;
+        return resorts;
+      }, [page, resorts, nearby50kmResorts, domesticResorts, hokkaidoResorts, naganoResorts]);
 
-      // 스키장 카드 클릭 시 토글 (이미 열린 카드를 다시 누르면 닫고, 다른 카드를 누르면 기존은 닫고 새로 열기)
+      const navButtons = useMemo(
+        () => [
+          { key: "HOME", label: "🏠 홈" },
+          { key: "NEAR50", label: `반경 50km 이내 (${nearby50kmResorts.length})` },
+          { key: "국내", label: `국내 (${domesticResorts.length})` },
+          { key: "홋카이도", label: `홋카이도 (${hokkaidoResorts.length})` },
+          { key: "나가노", label: `나가노 (${naganoResorts.length})` },
+          { key: "ALL", label: `전체 (${resorts.length})` }
+        ],
+        [resorts.length, nearby50kmResorts.length, domesticResorts.length, hokkaidoResorts.length, naganoResorts.length]
+      );
+
+      const handleSelectPage = useCallback((nextPage) => {
+        setPage(nextPage);
+        setSelectedId(null);
+      }, []);
+
       const handleToggleResortCard = useCallback((resortId) => {
         setSelectedId((prev) => (prev === resortId ? null : resortId));
       }, []);
 
-      // 상단 순위·근교 바에서 선택 시 해당 카드 열고 부드럽게 스크롤 이동
       const handleSelectFromRank = useCallback((resort) => {
-        setFilter("ALL");
+        const targetPage = resort.region || "ALL";
+        setPage(targetPage);
         setSelectedId(resort.id);
         setTimeout(() => {
           const el = document.getElementById(`resort-card-${resort.id}`);
@@ -764,49 +1213,36 @@
         );
       };
 
+      // 국내는 티맵만, 해외(홋카이도·나가노)는 구글맵만 렌더링
       const renderNaviButtons = (resort, compact = false) => {
         const isDomestic = resort.region === "국내";
+        const btnSize = compact ? "px-2.5 py-1.5 text-xs" : "px-3 py-2 text-xs";
+
         return (
           <div className="flex items-center gap-1.5 flex-wrap">
-            {isDomestic && (
-              <>
-                <button
-                  type="button"
-                  onClick={(e) => handleOpenTmapRoute(resort, e)}
-                  title={`${resort.name} 티맵(Tmap) 길안내`}
-                  className={`${
-                    compact ? "px-2 py-1 text-[11px]" : "px-2.5 py-1.5 text-xs"
-                  } rounded-lg font-bold bg-blue-500/20 hover:bg-blue-500 hover:text-white text-blue-300 border border-blue-400/50 transition`}
-                >
-                  🧭 티맵
-                </button>
-                <button
-                  type="button"
-                  onClick={(e) => handleOpenKakaoNaviRoute(resort, e)}
-                  title={`${resort.name} 카카오내비 길안내`}
-                  className={`${
-                    compact ? "px-2 py-1 text-[11px]" : "px-2.5 py-1.5 text-xs"
-                  } rounded-lg font-bold bg-amber-400/20 hover:bg-amber-400 hover:text-slate-950 text-amber-300 border border-amber-400/50 transition`}
-                >
-                  🟡 카카오내비
-                </button>
-              </>
+            {isDomestic ? (
+              <button
+                type="button"
+                onClick={(e) => handleOpenTmapRoute(resort, e)}
+                title={`${resort.name} 티맵(Tmap) 길안내`}
+                className={`${btnSize} rounded-lg font-bold bg-blue-500/20 hover:bg-blue-500 hover:text-white text-blue-300 border border-blue-400/50 transition`}
+              >
+                🧭 티맵
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={(e) => handleOpenGoogleMapsRoute(resort, e)}
+                title={`${resort.name} 구글맵 운전 길안내 (${resort.originName} 출발)`}
+                className={`${btnSize} rounded-lg font-bold bg-emerald-500/20 hover:bg-emerald-500 hover:text-slate-950 text-emerald-300 border border-emerald-400/50 transition`}
+              >
+                🗺️ 구글맵
+              </button>
             )}
-            <button
-              type="button"
-              onClick={(e) => handleOpenGoogleMapsRoute(resort, e)}
-              title={`${resort.name} 구글맵 운전 길안내`}
-              className={`${
-                compact ? "px-2 py-1 text-[11px]" : "px-2.5 py-1.5 text-xs"
-              } rounded-lg font-bold bg-emerald-500/20 hover:bg-emerald-500 hover:text-slate-950 text-emerald-300 border border-emerald-400/50 transition`}
-            >
-              🗺️ 구글맵
-            </button>
           </div>
         );
       };
 
-      // 클릭한 카드 바로 아래에 펼쳐지는 인라인 상세 현황 패널
       const renderInlineDetailPanel = (resort) => (
         <div
           id={`resort-detail-${resort.id}`}
@@ -957,15 +1393,164 @@
         </div>
       );
 
+      const renderRankingBoard = ({ title, subtitle, badgeText, accent, items }) => {
+        const accentMap = {
+          sky: {
+            card: "from-slate-900 via-slate-900 to-sky-950/30",
+            eyebrow: "text-sky-400",
+            topRow: "bg-sky-500/10 border-sky-500/40 hover:bg-sky-500/15",
+            score: "text-sky-300"
+          },
+          emerald: {
+            card: "from-slate-900 via-slate-900 to-emerald-950/25",
+            eyebrow: "text-emerald-400",
+            topRow: "bg-emerald-500/10 border-emerald-500/40 hover:bg-emerald-500/15",
+            score: "text-emerald-300"
+          },
+          amber: {
+            card: "from-slate-900 via-slate-900 to-amber-950/25",
+            eyebrow: "text-amber-400",
+            topRow: "bg-amber-500/10 border-amber-500/40 hover:bg-amber-500/15",
+            score: "text-amber-300"
+          }
+        };
+        const theme = accentMap[accent] || accentMap.sky;
+
+        return (
+          <div className={`rounded-xl bg-gradient-to-br ${theme.card} border border-slate-800 p-4 space-y-3`}>
+            <div className="flex items-center justify-between border-b border-slate-800 pb-2.5 gap-2">
+              <div>
+                <span className={`text-[11px] font-semibold uppercase tracking-wider ${theme.eyebrow}`}>
+                  {badgeText}
+                </span>
+                <h2 className="text-base sm:text-lg font-bold text-white">{title}</h2>
+              </div>
+              <span className="text-xs text-slate-400 shrink-0">{subtitle}</span>
+            </div>
+
+            <div className="space-y-2">
+              {items.map((r, idx) => (
+                <div
+                  key={r.id}
+                  onClick={() => handleSelectFromRank(r)}
+                  role="button"
+                  tabIndex={0}
+                  className={`w-full text-left p-3 rounded-lg border transition flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 cursor-pointer ${
+                    idx === 0 && r.isSkiable
+                      ? theme.topRow
+                      : "bg-slate-950/60 border-slate-800/90 hover:border-slate-700"
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    {renderRankBadge(idx, r.isSkiable)}
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="font-semibold text-sm text-white truncate">{r.name}</span>
+                        {r.isWithin50km && (
+                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-400/30 font-semibold">
+                            50km 이내
+                          </span>
+                        )}
+                        <span className={`text-[11px] px-2 py-0.5 rounded-full border ${badgeStyle(r.statusTone)}`}>
+                          {r.isSkiable ? "활주가능" : r.status.split("·")[0].trim()}
+                        </span>
+                        <span className={`text-[11px] px-2 py-0.5 rounded-full border ${crowdBadgeStyle(r.crowdLevel)}`}>
+                          내장객: {r.crowdLevel}
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-400 truncate mt-0.5">
+                        {r.distanceLabel} · {r.durationText}{r.isLocalGps ? ` · ${r.etaText}` : ""}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between sm:justify-end gap-2.5 shrink-0">
+                    <div className="text-left sm:text-right">
+                      <div className={`text-sm font-bold ${r.isSkiable ? theme.score : "text-slate-500"}`}>
+                        {r.rankScore}점
+                      </div>
+                      <div className="text-[11px] text-slate-300 font-semibold">
+                        {r.distanceLabel}
+                      </div>
+                    </div>
+                    {renderNaviButtons(r, true)}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+      };
+
       return (
-        <div className="max-w-7xl mx-auto p-4 sm:p-6 space-y-6">
-          {/* 상단 헤더 */}
-          <header className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-slate-800 pb-4">
+        <div className="max-w-7xl mx-auto p-4 sm:p-6 space-y-5">
+          {/* 최상단 모바일 최적화 액션 & 세부 페이지 네비게이션 바 */}
+          <nav className="sticky top-0 z-20 rounded-2xl bg-slate-950/95 backdrop-blur border border-slate-800 p-3 space-y-2.5 shadow-lg">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={detectUserLocation}
+                className="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-800 hover:bg-slate-700 active:scale-95 text-emerald-300 border border-slate-700 transition text-center"
+              >
+                📍 내 위치 재탐색
+              </button>
+
+              <button
+                type="button"
+                onClick={handleRefreshNow}
+                disabled={loading}
+                className="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl text-sm font-bold bg-sky-500 hover:bg-sky-400 active:scale-95 text-slate-950 border border-sky-300 shadow-sm transition flex items-center justify-center gap-1.5 disabled:opacity-60"
+              >
+                <span className={loading ? "inline-block animate-spin" : "inline-block"}>↻</span>
+                {loading ? "갱신 중..." : "실시간 정보 갱신"}
+              </button>
+
+              <div className="flex items-center gap-1.5 flex-wrap w-full sm:w-auto sm:ml-auto">
+                <span className="text-[11px] text-slate-400">위치 테스트:</span>
+                {QUICK_TEST_LOCATIONS.map((loc) => (
+                  <button
+                    key={loc.key}
+                    type="button"
+                    onClick={() => handleApplyTestLocation(loc)}
+                    className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 transition"
+                  >
+                    {loc.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+              {navButtons.map((btn) => {
+                const isActive = page === btn.key;
+                return (
+                  <button
+                    key={btn.key}
+                    type="button"
+                    onClick={() => handleSelectPage(btn.key)}
+                    className={`px-3.5 py-2.5 rounded-xl text-sm font-bold border transition text-center active:scale-95 ${
+                      isActive
+                        ? "bg-sky-500 text-slate-950 border-sky-300 shadow-sm"
+                        : "bg-slate-900 text-slate-200 border-slate-800 hover:border-slate-600 hover:bg-slate-800/80"
+                    }`}
+                  >
+                    {btn.label}
+                  </button>
+                );
+              })}
+            </div>
+          </nav>
+
+          {/* 헤더 */}
+          <header className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 border-b border-slate-800 pb-4">
             <div>
               <div className="flex items-center gap-2.5 flex-wrap">
                 <h1 className="text-2xl font-bold tracking-tight text-white">
-                  내 위치 기반 스키장 통합 대시보드
+                  {page === "HOME" ? "지금 갈만한 스키장 순위표" : "스키장 세부 현황"}
                 </h1>
+                <span className={`text-xs px-2.5 py-1 rounded-full border font-medium ${zoneBadgeInfo.tone}`}>
+                  {zoneBadgeInfo.text}
+                </span>
                 <span
                   className={`text-xs px-2.5 py-1 rounded-full border font-medium ${
                     isLiveOk
@@ -981,52 +1566,9 @@
                   </span>
                 )}
               </div>
-              <p className="text-sm text-slate-400 mt-1">
-                출발 기준: <strong className="text-sky-300">{userLoc.label}</strong> ({locStatus}) · 기준 시각: <strong className="text-white">{formatKoreanNow(lastUpdated)}</strong>
+              <p className="text-xs sm:text-sm text-slate-400 mt-1">
+                현재 GPS 위치: <strong className="text-sky-300">{userLoc.label}</strong> ({locStatus}) · 기준 시각: <strong className="text-white">{formatKoreanNow(lastUpdated)}</strong>
               </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={detectUserLocation}
-                className="px-3.5 py-1.5 rounded-lg text-sm font-medium bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 transition"
-              >
-                📍 내 위치 재탐색
-              </button>
-
-              <button
-                type="button"
-                onClick={handleRefreshNow}
-                disabled={loading}
-                className="px-4 py-1.5 rounded-lg text-sm font-semibold bg-sky-500 hover:bg-sky-400 active:scale-95 text-slate-950 border border-sky-300 shadow-sm transition flex items-center gap-1.5 disabled:opacity-60"
-              >
-                <span className={loading ? "inline-block animate-spin" : "inline-block"}>↻</span>
-                {loading ? "갱신 중..." : "실시간 정보 갱신"}
-              </button>
-
-              {[
-                { key: "ALL", label: `전체 (${resorts.length})` },
-                { key: "NEAR50", label: `반경 50km 이내 (${nearby50kmResorts.length})` },
-                { key: "국내", label: "국내 (5)" },
-                { key: "해외", label: "해외 홋카이도 (3)" }
-              ].map((tab) => (
-                <button
-                  key={tab.key}
-                  type="button"
-                  onClick={() => {
-                    setFilter(tab.key);
-                    setSelectedId(null);
-                  }}
-                  className={`px-3.5 py-1.5 rounded-lg text-sm font-medium border transition ${
-                    filter === tab.key
-                      ? "bg-slate-800 text-sky-300 border-sky-400"
-                      : "bg-slate-900 text-slate-300 border-slate-800 hover:border-slate-700"
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
             </div>
           </header>
 
@@ -1036,282 +1578,158 @@
             </div>
           )}
 
-          {/* 최상단: 내 위치 기반 추천 순위 (국내 / 해외) */}
-          <section className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <div className="rounded-xl bg-gradient-to-br from-slate-900 via-slate-900 to-sky-950/30 border border-slate-800 p-4 space-y-3">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
-                <div>
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-sky-400">LOCATION-BASED DOMESTIC RANKING</span>
-                  <h2 className="text-base font-bold text-white">내 위치 기준 지금 갈만한 국내 스키장 순위</h2>
-                </div>
-                <span className="text-xs text-slate-400">거리·이동시간·내장객 반영</span>
+          {/* 첫 페이지(HOME): 갈만한 스키장 순위표(국내 · 홋카이도 · 나가노)만 표시 */}
+          {page === "HOME" ? (
+            <section className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+              {renderRankingBoard({
+                title: "지금 갈만한 국내 스키장 순위",
+                subtitle: "현위치 자동차 기준",
+                badgeText: "DOMESTIC RANKING",
+                accent: "sky",
+                items: domesticRanking
+              })}
+
+              {renderRankingBoard({
+                title: "지금 갈만한 홋카이도 스키장 순위",
+                subtitle: userZone === "HOKKAIDO" ? "내 현위치 자동차 기준" : "신치토세공항 자동차 기준",
+                badgeText: "HOKKAIDO RANKING",
+                accent: "emerald",
+                items: hokkaidoRanking
+              })}
+
+              {renderRankingBoard({
+                title: "지금 갈만한 나가노 스키장 순위",
+                subtitle: userZone === "MAINLAND_JP" ? "내 현위치 자동차 기준" : "하네다공항 자동차 기준",
+                badgeText: "NAGANO · HAKUBA · MYOKO",
+                accent: "amber",
+                items: naganoRanking
+              })}
+            </section>
+          ) : (
+            /* 상단 버튼으로 진입한 세부 항목 페이지 */
+            <section className="space-y-4">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <h2 className="text-base sm:text-lg font-bold text-white">
+                  {page === "NEAR50" && `내 현위치 반경 50km 이내 스키장 (${visibleResorts.length}곳)`}
+                  {page === "국내" && `국내 스키장 (${visibleResorts.length}곳 · 현위치 자동차 기준)`}
+                  {page === "홋카이도" && `홋카이도 스키장 (${visibleResorts.length}곳 · ${userZone === "HOKKAIDO" ? "내 현위치 자동차 기준" : "신치토세공항 자동차 기준"})`}
+                  {page === "나가노" && `나가노 · 하쿠바 · 묘코 스키장 (${visibleResorts.length}곳 · ${userZone === "MAINLAND_JP" ? "내 현위치 자동차 기준" : "하네다공항 자동차 기준"})`}
+                  {page === "ALL" && `전체 스키장 (${visibleResorts.length}곳)`}
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => handleSelectPage("HOME")}
+                  className="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 transition"
+                >
+                  🏠 순위표(홈)로 돌아가기
+                </button>
               </div>
 
-              <div className="space-y-2">
-                {domesticRanking.map((r, idx) => (
-                  <div
-                    key={r.id}
-                    onClick={() => handleSelectFromRank(r)}
-                    role="button"
-                    tabIndex={0}
-                    className={`w-full text-left p-2.5 rounded-lg border transition flex flex-col sm:flex-row sm:items-center justify-between gap-2 cursor-pointer ${
-                      idx === 0 && r.isSkiable
-                        ? "bg-sky-500/10 border-sky-500/40 hover:bg-sky-500/15"
-                        : "bg-slate-950/60 border-slate-800/90 hover:border-slate-700"
-                    }`}
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      {renderRankBadge(idx, r.isSkiable)}
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="font-semibold text-sm text-white truncate">{r.name}</span>
-                          {r.isWithin50km && (
-                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-400/30 font-semibold">
-                              50km 이내
-                            </span>
-                          )}
-                          <span className={`text-[11px] px-2 py-0.5 rounded-full border ${badgeStyle(r.statusTone)}`}>
-                            {r.isSkiable ? "활주가능" : r.status.split("·")[0].trim()}
-                          </span>
-                          <span className={`text-[11px] px-2 py-0.5 rounded-full border ${crowdBadgeStyle(r.crowdLevel)}`}>
-                            내장객: {r.crowdLevel}
-                          </span>
-                        </div>
-                        <p className="text-xs text-slate-400 truncate mt-0.5">
-                          {r.distanceLabel} · {r.durationText} · {r.etaText}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
-                      <div className="text-left sm:text-right">
-                        <div className={`text-sm font-bold ${r.isSkiable ? "text-sky-300" : "text-slate-500"}`}>
-                          {r.rankScore}점
-                        </div>
-                        <div className="text-[11px] text-slate-300 font-semibold">
-                          {r.distanceLabel}
-                        </div>
-                      </div>
-                      {renderNaviButtons(r, true)}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="rounded-xl bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950/25 border border-slate-800 p-4 space-y-3">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
-                <div>
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-emerald-400">HOKKAIDO RANKING</span>
-                  <h2 className="text-base font-bold text-white">지금 갈만한 해외(홋카이도) 스키장 순위</h2>
-                </div>
-                <span className="text-xs text-slate-400">비행기+차량(km) 반영</span>
-              </div>
-
-              <div className="space-y-2">
-                {overseasRanking.map((r, idx) => (
-                  <div
-                    key={r.id}
-                    onClick={() => handleSelectFromRank(r)}
-                    role="button"
-                    tabIndex={0}
-                    className={`w-full text-left p-2.5 rounded-lg border transition flex items-center justify-between gap-2 cursor-pointer ${
-                      idx === 0 && r.isSkiable
-                        ? "bg-emerald-500/10 border-emerald-500/40 hover:bg-emerald-500/15"
-                        : "bg-slate-950/60 border-slate-800/90 hover:border-slate-700"
-                    }`}
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      {renderRankBadge(idx, r.isSkiable)}
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="font-semibold text-sm text-white truncate">{r.name}</span>
-                          <span className={`text-[11px] px-2 py-0.5 rounded-full border ${badgeStyle(r.statusTone)}`}>
-                            {r.isSkiable ? "활주가능" : "BC·활주 불가"}
-                          </span>
-                          <span className={`text-[11px] px-2 py-0.5 rounded-full border ${crowdBadgeStyle(r.crowdLevel)}`}>
-                            내장객: {r.crowdLevel}
-                          </span>
-                        </div>
-                        <p className="text-xs text-slate-400 truncate mt-0.5">
-                          {r.distanceLabel} · {r.etaText}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2 shrink-0">
-                      <div className="text-right">
-                        <div className={`text-sm font-bold ${r.isSkiable ? "text-emerald-300" : "text-rose-400"}`}>
-                          {r.isSkiable ? `${r.rankScore}점` : "입산불가"}
-                        </div>
-                        <div className="text-[11px] text-slate-300 font-semibold">
-                          {r.distanceLabel}
-                        </div>
-                      </div>
-                      {renderNaviButtons(r, true)}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </section>
-
-          {/* 내 주변 반경 50km 이내 스키장 요약 바 */}
-          <section className="rounded-xl bg-indigo-950/25 border border-indigo-500/30 p-4 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <span className="text-xs px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/40 font-semibold">
-                  반경 50km 이내 근교 스키장 ({nearby50kmResorts.length}곳)
-                </span>
-                <span className="text-xs text-slate-400">
-                  {userLoc.label} 기준 근교 리조트 자동 탐색 결과
-                </span>
-              </div>
-            </div>
-
-            {nearby50kmResorts.length > 0 ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {nearby50kmResorts.map((r) => (
-                  <div
-                    key={r.id}
-                    className="rounded-lg bg-slate-900/90 border border-slate-800 hover:border-indigo-400/50 p-3.5 transition flex flex-col justify-between gap-3"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => handleSelectFromRank(r)}
-                      className="text-left space-y-1.5 min-w-0"
-                    >
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-bold text-white">{r.name}</span>
-                        <span className={`text-[11px] px-2 py-0.5 rounded-full border ${badgeStyle(r.statusTone)}`}>
-                          {r.status}
-                        </span>
-                      </div>
-                      <div className="text-xs text-slate-400">
-                        정상 {r.tempTop}°C / 베이스 {r.tempBase}°C · 리프트 {r.liftsOpen}/{r.liftsTotal} · 슬로프 {r.slopesOpen}/{r.slopesTotal}
-                      </div>
-                    </button>
-
-                    <div className="space-y-2.5">
-                      <div className="bg-slate-950/80 px-3 py-2 rounded-lg border border-indigo-500/25 space-y-1">
-                        <div className="text-xs text-slate-200 font-semibold">
-                          📍 {r.distanceLabel}
-                        </div>
-                        <div className="flex items-center justify-between text-xs gap-2">
-                          <span className="text-sky-300 font-medium">{r.durationText}</span>
-                          <span className="text-emerald-300 font-semibold">🕒 {r.etaText}</span>
-                        </div>
-                      </div>
-
-                      <div className="pt-2 border-t border-slate-800 flex items-center justify-between gap-2">
-                        <span className="text-[11px] text-slate-400">길안내:</span>
-                        {renderNaviButtons(r, false)}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="text-xs text-slate-400">현재 탐색된 위치 반경 50km 이내에는 스키장이 없습니다.</p>
-            )}
-          </section>
-
-          {/* 전체/필터별 스키장 카드 그리드 (카드 클릭 시 바로 아래 인라인 상세 패널 펼침) */}
-          <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {visibleResorts.map((r) => {
-              const active = selectedId === r.id;
-              return (
-                <Fragment key={r.id}>
-                  <div
-                    id={`resort-card-${r.id}`}
-                    onClick={() => handleToggleResortCard(r.id)}
-                    role="button"
-                    tabIndex={0}
-                    className={`text-left rounded-xl p-4 border transition space-y-3 cursor-pointer flex flex-col justify-between ${
-                      active
-                        ? "bg-slate-900 border-sky-400 ring-2 ring-sky-400/50"
-                        : "bg-slate-900/70 border-slate-800 hover:border-slate-700"
-                    }`}
-                  >
-                    <div className="space-y-3">
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <div className="flex items-center gap-1.5">
-                            <span className="text-xs text-slate-400">{r.areaLabel}</span>
-                            {r.isWithin50km && (
-                              <span className="text-[10px] px-1.5 py-0.2 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
-                                50km 내
+              {visibleResorts.length > 0 ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {visibleResorts.map((r) => {
+                    const active = selectedId === r.id;
+                    return (
+                      <Fragment key={r.id}>
+                        <div
+                          id={`resort-card-${r.id}`}
+                          onClick={() => handleToggleResortCard(r.id)}
+                          role="button"
+                          tabIndex={0}
+                          className={`text-left rounded-xl p-4 border transition space-y-3 cursor-pointer flex flex-col justify-between ${
+                            active
+                              ? "bg-slate-900 border-sky-400 ring-2 ring-sky-400/50"
+                              : "bg-slate-900/70 border-slate-800 hover:border-slate-700"
+                          }`}
+                        >
+                          <div className="space-y-3">
+                            <div className="flex items-start justify-between gap-2">
+                              <div>
+                                <div className="flex items-center gap-1.5 flex-wrap">
+                                  <span className="text-xs text-slate-400">{r.areaLabel}</span>
+                                  {r.isWithin50km && (
+                                    <span className="text-[10px] px-1.5 py-0.2 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
+                                      반경 50km 내 ({r.directFromUserKm}km)
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="flex items-center gap-2 mt-0.5">
+                                  <h3 className="text-lg font-semibold text-white">{r.name}</h3>
+                                  <span className="text-[11px] text-sky-400 font-medium">
+                                    {active ? "▲ 접기" : "▼ 상세"}
+                                  </span>
+                                </div>
+                              </div>
+                              <span className={`text-xs px-2.5 py-1 rounded-full border whitespace-nowrap ${badgeStyle(r.statusTone)}`}>
+                                {r.status}
                               </span>
-                            )}
+                            </div>
+
+                            <div className="grid grid-cols-3 gap-2 text-xs bg-slate-950/70 p-2.5 rounded-lg border border-slate-800/80">
+                              <div>
+                                <div className="text-slate-400">정상 / 베이스</div>
+                                <div className="text-sm font-semibold text-white mt-0.5">
+                                  {r.tempTop}°C / {r.tempBase}°C
+                                </div>
+                              </div>
+                              <div>
+                                <div className="text-slate-400">적설 (오늘 신설)</div>
+                                <div className="text-sm font-semibold text-sky-300 mt-0.5">
+                                  {r.snowDepth}cm (+{r.snowToday}cm)
+                                </div>
+                              </div>
+                              <div>
+                                <div className="text-slate-400">리프트 / 슬로프</div>
+                                <div className="text-sm font-semibold text-white mt-0.5">
+                                  {r.liftsOpen}/{r.liftsTotal} · {r.slopesOpen}/{r.slopesTotal}
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center justify-between text-xs text-slate-400 gap-2">
+                              <span className={`px-2 py-0.5 rounded border ${crowdBadgeStyle(r.crowdLevel)}`}>
+                                내장객: <strong>{r.crowdLevel}</strong>
+                              </span>
+                              <span>7일 예상 강설: <strong className="text-sky-300">+{r.snow7DayTotal}cm</strong></span>
+                            </div>
+
+                            <p className="text-xs text-slate-300">{r.note}</p>
                           </div>
-                          <div className="flex items-center gap-2 mt-0.5">
-                            <h2 className="text-lg font-semibold text-white">{r.name}</h2>
-                            <span className="text-[11px] text-sky-400 font-medium">
-                              {active ? "▲ 접기" : "▼ 상세"}
-                            </span>
+
+                          <div className="pt-2 space-y-2.5">
+                            <div className="bg-slate-950/80 px-3 py-2 rounded-lg border border-sky-500/25 space-y-1">
+                              <div className="text-xs text-slate-200 font-semibold">
+                                🚗 {r.distanceLabel}
+                              </div>
+                              <div className="flex items-center justify-between text-xs gap-2">
+                                <span className="text-sky-300 font-medium">{r.durationText}</span>
+                                {r.isLocalGps ? (
+                                  <span className="text-emerald-300 font-semibold">🕒 {r.etaText}</span>
+                                ) : (
+                                  <span className="text-slate-400">{r.originName} 출발 기준</span>
+                                )}
+                              </div>
+                            </div>
+
+                            <div className="pt-2.5 border-t border-slate-800/80 flex items-center justify-between gap-2 flex-wrap">
+                              <span className="text-[11px] text-slate-400">자동차 길안내:</span>
+                              {renderNaviButtons(r, false)}
+                            </div>
                           </div>
                         </div>
-                        <span className={`text-xs px-2.5 py-1 rounded-full border whitespace-nowrap ${badgeStyle(r.statusTone)}`}>
-                          {r.status}
-                        </span>
-                      </div>
 
-                      <div className="grid grid-cols-3 gap-2 text-xs bg-slate-950/70 p-2.5 rounded-lg border border-slate-800/80">
-                        <div>
-                          <div className="text-slate-400">정상 / 베이스</div>
-                          <div className="text-sm font-semibold text-white mt-0.5">
-                            {r.tempTop}°C / {r.tempBase}°C
-                          </div>
-                        </div>
-                        <div>
-                          <div className="text-slate-400">적설 (오늘 신설)</div>
-                          <div className="text-sm font-semibold text-sky-300 mt-0.5">
-                            {r.snowDepth}cm (+{r.snowToday}cm)
-                          </div>
-                        </div>
-                        <div>
-                          <div className="text-slate-400">리프트 / 슬로프</div>
-                          <div className="text-sm font-semibold text-white mt-0.5">
-                            {r.liftsOpen}/{r.liftsTotal} · {r.slopesOpen}/{r.slopesTotal}
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center justify-between text-xs text-slate-400 gap-2">
-                        <span className={`px-2 py-0.5 rounded border ${crowdBadgeStyle(r.crowdLevel)}`}>
-                          내장객: <strong>{r.crowdLevel}</strong>
-                        </span>
-                        <span>7일 예상 강설: <strong className="text-sky-300">+{r.snow7DayTotal}cm</strong></span>
-                      </div>
-
-                      <p className="text-xs text-slate-300">{r.note}</p>
-                    </div>
-
-                    {/* 하단 영역: [길안내] 항목 바로 위에 거리·이동시간·도착시간 배치 */}
-                    <div className="pt-2 space-y-2.5">
-                      <div className="bg-slate-950/80 px-3 py-2 rounded-lg border border-sky-500/25 space-y-1">
-                        <div className="text-xs text-slate-200 font-semibold">
-                          📍 {r.distanceLabel}
-                        </div>
-                        <div className="flex items-center justify-between text-xs gap-2">
-                          <span className="text-sky-300 font-medium">{r.durationText}</span>
-                          <span className="text-emerald-300 font-semibold">🕒 {r.etaText}</span>
-                        </div>
-                      </div>
-
-                      <div className="pt-2.5 border-t border-slate-800/80 flex items-center justify-between gap-2 flex-wrap">
-                        <span className="text-[11px] text-slate-400">길안내:</span>
-                        {renderNaviButtons(r, false)}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* 클릭한 스키장 바로 밑에 상세 패널 렌더링 (다른 스키장 클릭 시 이전 것은 자동 닫힘) */}
-                  {active && renderInlineDetailPanel(r)}
-                </Fragment>
-              );
-            })}
-          </section>
+                        {active && renderInlineDetailPanel(r)}
+                      </Fragment>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="rounded-xl bg-slate-900/70 border border-slate-800 p-6 text-center text-sm text-slate-400">
+                  현재 위치({userLoc.label}) 반경 50km 이내에 등록된 스키장이 없습니다.
+                </div>
+              )}
+            </section>
+          )}
         </div>
       );
     }
