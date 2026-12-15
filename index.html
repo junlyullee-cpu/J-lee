@@ -16,7 +16,7 @@
   <div id="root"></div>
 
   <script type="text/babel">
-    const { useState, useEffect, useMemo, useCallback } = React;
+    const { useState, useEffect, useMemo, useCallback, Fragment } = React;
 
     const DEFAULT_LOCATION = {
       lat: 37.5345,
@@ -507,7 +507,7 @@
 
     function App() {
       const [filter, setFilter] = useState("ALL");
-      const [selectedId, setSelectedId] = useState("jisan");
+      const [selectedId, setSelectedId] = useState(null);
       const [weatherMap, setWeatherMap] = useState({});
       const [lastUpdated, setLastUpdated] = useState(() => new Date());
       const [statusMsg, setStatusMsg] = useState("이동 거리 및 예상 도착시간 계산 중...");
@@ -725,15 +725,22 @@
         return resorts.filter((r) => r.region === filter);
       }, [filter, resorts, nearby50kmResorts]);
 
-      const selected = useMemo(
-        () => resorts.find((r) => r.id === selectedId) || visibleResorts[0] || resorts[0],
-        [selectedId, visibleResorts, resorts]
-      );
+      // 스키장 카드 클릭 시 토글 (이미 열린 카드를 다시 누르면 닫고, 다른 카드를 누르면 기존은 닫고 새로 열기)
+      const handleToggleResortCard = useCallback((resortId) => {
+        setSelectedId((prev) => (prev === resortId ? null : resortId));
+      }, []);
 
-      const handleSelectFromRank = (resort) => {
+      // 상단 순위·근교 바에서 선택 시 해당 카드 열고 부드럽게 스크롤 이동
+      const handleSelectFromRank = useCallback((resort) => {
         setFilter("ALL");
         setSelectedId(resort.id);
-      };
+        setTimeout(() => {
+          const el = document.getElementById(`resort-card-${resort.id}`);
+          if (el) {
+            el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          }
+        }, 60);
+      }, []);
 
       const renderRankBadge = (idx, isSkiable) => {
         if (!isSkiable) {
@@ -799,6 +806,157 @@
         );
       };
 
+      // 클릭한 카드 바로 아래에 펼쳐지는 인라인 상세 현황 패널
+      const renderInlineDetailPanel = (resort) => (
+        <div
+          id={`resort-detail-${resort.id}`}
+          className="col-span-full rounded-xl bg-slate-900 border-2 border-sky-400/70 shadow-xl shadow-sky-950/30 p-5 space-y-5"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
+            <div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-xs px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-400/40 font-semibold">
+                  상세 현황 열림
+                </span>
+                <h3 className="text-xl font-bold text-white">{resort.name} 상세 현황</h3>
+              </div>
+              <p className="text-sm text-sky-300 font-medium mt-1">
+                {resort.travelText} · 설질: {resort.snowQuality}
+              </p>
+            </div>
+            <div className="flex items-center gap-2 flex-wrap">
+              {renderNaviButtons(resort, false)}
+              <span className={`text-xs px-3 py-1 rounded-full border ${crowdBadgeStyle(resort.crowdLevel)}`}>
+                내장객 상태: {resort.crowdLevel}
+              </span>
+              <span className={`text-xs px-3 py-1 rounded-full border ${badgeStyle(resort.statusTone)}`}>
+                {resort.status}
+              </span>
+              <a
+                href={resort.officialUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-xs px-3 py-1 rounded-full bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 transition font-medium"
+              >
+                공식 리프트·슬로프 현황판 ↗
+              </a>
+              <button
+                type="button"
+                onClick={() => setSelectedId(null)}
+                className="text-xs px-3 py-1 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition font-medium"
+              >
+                ✕ 닫기
+              </button>
+            </div>
+          </div>
+
+          <div className="bg-slate-950/60 rounded-lg px-4 py-3 border border-slate-800 flex flex-wrap items-center justify-between gap-2 text-sm">
+            <div className="flex items-center gap-2">
+              <span className="font-semibold text-white">현재 내장객 및 대기 현황:</span>
+              <span className="text-slate-300">{resort.crowdDetail}</span>
+            </div>
+            {resort.windSpeed !== null && (
+              <span className="text-xs text-slate-400">현재 풍속: {resort.windSpeed}m/s</span>
+            )}
+          </div>
+
+          {resort.bcRestrictionReasons && (
+            <div className="rounded-xl bg-rose-950/30 border border-rose-500/40 p-4 space-y-2">
+              <h4 className="font-bold text-rose-300 text-sm flex items-center gap-1.5">
+                <span>⚠️ 아사히다케 백컨트리(BC) · 투어링 스키 입장 불가 사유</span>
+              </h4>
+              <ul className="space-y-1.5 text-xs text-rose-100/90 list-disc pl-5">
+                {resort.bcRestrictionReasons.map((reason, idx) => (
+                  <li key={idx}>{reason}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          <div className="bg-slate-950/70 rounded-xl p-4 border border-slate-800 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h4 className="font-semibold text-white flex items-center gap-2">
+                <span>향후 7일 주간 기상 · 예상 적설 예보</span>
+                <span className="text-xs font-normal text-slate-400">(베이스 최저/최고 · 정상 최저 기온)</span>
+              </h4>
+              <span className="text-xs px-2.5 py-1 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30 font-medium">
+                7일 누적 예상 강설: +{resort.snow7DayTotal}cm
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
+              {resort.weekly.map((day, idx) => {
+                const info = formatShortDate(day.date, idx);
+                const hasSnow = day.snowCm > 0;
+                return (
+                  <div
+                    key={day.date}
+                    className={`rounded-lg p-3 border text-center space-y-1.5 ${
+                      idx === 0
+                        ? "bg-slate-900 border-sky-500/50"
+                        : hasSnow
+                        ? "bg-sky-950/25 border-sky-500/30"
+                        : "bg-slate-900/60 border-slate-800"
+                    }`}
+                  >
+                    <div className={`text-xs font-semibold ${info.isWeekend ? "text-amber-300" : "text-slate-300"}`}>
+                      {info.label}
+                    </div>
+                    <div className="text-sm font-medium text-white py-0.5">
+                      {weatherIconFromCode(day.weatherCode, day.snowCm)}
+                    </div>
+                    <div className="text-xs">
+                      <span className="text-sky-300 font-semibold">{day.minTemp}°</span>
+                      <span className="text-slate-500"> / </span>
+                      <span className="text-rose-300 font-semibold">{day.maxTemp}°</span>
+                    </div>
+                    <div className="text-[11px] text-slate-400">
+                      정상최저 {day.topMinTemp}°
+                    </div>
+                    <div
+                      className={`text-xs font-bold pt-1 border-t border-slate-800/80 ${
+                        hasSnow ? "text-sky-300" : "text-slate-500"
+                      }`}
+                    >
+                      {hasSnow ? `+${day.snowCm}cm` : "0cm"}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      강수확률 {day.precipProb}%
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="bg-slate-950/60 rounded-lg p-4 border border-slate-800">
+              <h4 className="font-semibold text-white mb-2.5">곤돌라 · 리프트 · 로프웨이</h4>
+              <ul className="space-y-2 text-sm">
+                {resort.lifts.map((l, idx) => (
+                  <li key={idx} className="flex items-center justify-between border-b border-slate-800/70 pb-1.5 last:border-none">
+                    <span>{l.name} <span className="text-xs text-slate-400">({l.type})</span></span>
+                    <span className="text-sky-300 font-medium">{l.status}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="bg-slate-950/60 rounded-lg p-4 border border-slate-800">
+              <h4 className="font-semibold text-white mb-2.5">슬로프 · 코스 현황</h4>
+              <ul className="space-y-2 text-sm">
+                {resort.slopes.map((s, idx) => (
+                  <li key={idx} className="flex items-center justify-between border-b border-slate-800/70 pb-1.5 last:border-none">
+                    <span>{s.name} <span className="text-xs text-slate-400">({s.level})</span></span>
+                    <span className="text-emerald-300 font-medium">{s.status}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
+      );
+
       return (
         <div className="max-w-7xl mx-auto p-4 sm:p-6 space-y-6">
           {/* 상단 헤더 */}
@@ -856,7 +1014,10 @@
                 <button
                   key={tab.key}
                   type="button"
-                  onClick={() => setFilter(tab.key)}
+                  onClick={() => {
+                    setFilter(tab.key);
+                    setSelectedId(null);
+                  }}
                   className={`px-3.5 py-1.5 rounded-lg text-sm font-medium border transition ${
                     filter === tab.key
                       ? "bg-slate-800 text-sky-300 border-sky-400"
@@ -1055,228 +1216,102 @@
             )}
           </section>
 
-          {/* 전체/필터별 스키장 요약 카드 */}
+          {/* 전체/필터별 스키장 카드 그리드 (카드 클릭 시 바로 아래 인라인 상세 패널 펼침) */}
           <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {visibleResorts.map((r) => {
-              const active = selected?.id === r.id;
+              const active = selectedId === r.id;
               return (
-                <div
-                  key={r.id}
-                  onClick={() => setSelectedId(r.id)}
-                  role="button"
-                  tabIndex={0}
-                  className={`text-left rounded-xl p-4 border transition space-y-3 cursor-pointer flex flex-col justify-between ${
-                    active
-                      ? "bg-slate-900 border-sky-400 ring-1 ring-sky-400/50"
-                      : "bg-slate-900/70 border-slate-800 hover:border-slate-700"
-                  }`}
-                >
-                  <div className="space-y-3">
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-xs text-slate-400">{r.areaLabel}</span>
-                          {r.isWithin50km && (
-                            <span className="text-[10px] px-1.5 py-0.2 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
-                              50km 내
+                <Fragment key={r.id}>
+                  <div
+                    id={`resort-card-${r.id}`}
+                    onClick={() => handleToggleResortCard(r.id)}
+                    role="button"
+                    tabIndex={0}
+                    className={`text-left rounded-xl p-4 border transition space-y-3 cursor-pointer flex flex-col justify-between ${
+                      active
+                        ? "bg-slate-900 border-sky-400 ring-2 ring-sky-400/50"
+                        : "bg-slate-900/70 border-slate-800 hover:border-slate-700"
+                    }`}
+                  >
+                    <div className="space-y-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-xs text-slate-400">{r.areaLabel}</span>
+                            {r.isWithin50km && (
+                              <span className="text-[10px] px-1.5 py-0.2 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
+                                50km 내
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-2 mt-0.5">
+                            <h2 className="text-lg font-semibold text-white">{r.name}</h2>
+                            <span className="text-[11px] text-sky-400 font-medium">
+                              {active ? "▲ 접기" : "▼ 상세"}
                             </span>
-                          )}
+                          </div>
                         </div>
-                        <h2 className="text-lg font-semibold text-white">{r.name}</h2>
+                        <span className={`text-xs px-2.5 py-1 rounded-full border whitespace-nowrap ${badgeStyle(r.statusTone)}`}>
+                          {r.status}
+                        </span>
                       </div>
-                      <span className={`text-xs px-2.5 py-1 rounded-full border whitespace-nowrap ${badgeStyle(r.statusTone)}`}>
-                        {r.status}
-                      </span>
+
+                      <div className="grid grid-cols-3 gap-2 text-xs bg-slate-950/70 p-2.5 rounded-lg border border-slate-800/80">
+                        <div>
+                          <div className="text-slate-400">정상 / 베이스</div>
+                          <div className="text-sm font-semibold text-white mt-0.5">
+                            {r.tempTop}°C / {r.tempBase}°C
+                          </div>
+                        </div>
+                        <div>
+                          <div className="text-slate-400">적설 (오늘 신설)</div>
+                          <div className="text-sm font-semibold text-sky-300 mt-0.5">
+                            {r.snowDepth}cm (+{r.snowToday}cm)
+                          </div>
+                        </div>
+                        <div>
+                          <div className="text-slate-400">리프트 / 슬로프</div>
+                          <div className="text-sm font-semibold text-white mt-0.5">
+                            {r.liftsOpen}/{r.liftsTotal} · {r.slopesOpen}/{r.slopesTotal}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between text-xs text-slate-400 gap-2">
+                        <span className={`px-2 py-0.5 rounded border ${crowdBadgeStyle(r.crowdLevel)}`}>
+                          내장객: <strong>{r.crowdLevel}</strong>
+                        </span>
+                        <span>7일 예상 강설: <strong className="text-sky-300">+{r.snow7DayTotal}cm</strong></span>
+                      </div>
+
+                      <p className="text-xs text-slate-300">{r.note}</p>
                     </div>
 
-                    <div className="grid grid-cols-3 gap-2 text-xs bg-slate-950/70 p-2.5 rounded-lg border border-slate-800/80">
-                      <div>
-                        <div className="text-slate-400">정상 / 베이스</div>
-                        <div className="text-sm font-semibold text-white mt-0.5">
-                          {r.tempTop}°C / {r.tempBase}°C
+                    {/* 하단 영역: [길안내] 항목 바로 위에 거리·이동시간·도착시간 배치 */}
+                    <div className="pt-2 space-y-2.5">
+                      <div className="bg-slate-950/80 px-3 py-2 rounded-lg border border-sky-500/25 space-y-1">
+                        <div className="text-xs text-slate-200 font-semibold">
+                          📍 {r.distanceLabel}
+                        </div>
+                        <div className="flex items-center justify-between text-xs gap-2">
+                          <span className="text-sky-300 font-medium">{r.durationText}</span>
+                          <span className="text-emerald-300 font-semibold">🕒 {r.etaText}</span>
                         </div>
                       </div>
-                      <div>
-                        <div className="text-slate-400">적설 (오늘 신설)</div>
-                        <div className="text-sm font-semibold text-sky-300 mt-0.5">
-                          {r.snowDepth}cm (+{r.snowToday}cm)
-                        </div>
-                      </div>
-                      <div>
-                        <div className="text-slate-400">리프트 / 슬로프</div>
-                        <div className="text-sm font-semibold text-white mt-0.5">
-                          {r.liftsOpen}/{r.liftsTotal} · {r.slopesOpen}/{r.slopesTotal}
-                        </div>
+
+                      <div className="pt-2.5 border-t border-slate-800/80 flex items-center justify-between gap-2 flex-wrap">
+                        <span className="text-[11px] text-slate-400">길안내:</span>
+                        {renderNaviButtons(r, false)}
                       </div>
                     </div>
-
-                    <div className="flex items-center justify-between text-xs text-slate-400 gap-2">
-                      <span className={`px-2 py-0.5 rounded border ${crowdBadgeStyle(r.crowdLevel)}`}>
-                        내장객: <strong>{r.crowdLevel}</strong>
-                      </span>
-                      <span>7일 예상 강설: <strong className="text-sky-300">+{r.snow7DayTotal}cm</strong></span>
-                    </div>
-
-                    <p className="text-xs text-slate-300">{r.note}</p>
                   </div>
 
-                  {/* 하단 영역: [길안내] 항목 바로 위에 거리·이동시간·도착시간 배치 */}
-                  <div className="pt-2 space-y-2.5">
-                    <div className="bg-slate-950/80 px-3 py-2 rounded-lg border border-sky-500/25 space-y-1">
-                      <div className="text-xs text-slate-200 font-semibold">
-                        📍 {r.distanceLabel}
-                      </div>
-                      <div className="flex items-center justify-between text-xs gap-2">
-                        <span className="text-sky-300 font-medium">{r.durationText}</span>
-                        <span className="text-emerald-300 font-semibold">🕒 {r.etaText}</span>
-                      </div>
-                    </div>
-
-                    <div className="pt-2.5 border-t border-slate-800/80 flex items-center justify-between gap-2 flex-wrap">
-                      <span className="text-[11px] text-slate-400">길안내:</span>
-                      {renderNaviButtons(r, false)}
-                    </div>
-                  </div>
-                </div>
+                  {/* 클릭한 스키장 바로 밑에 상세 패널 렌더링 (다른 스키장 클릭 시 이전 것은 자동 닫힘) */}
+                  {active && renderInlineDetailPanel(r)}
+                </Fragment>
               );
             })}
           </section>
-
-          {/* 하단 선택 스키장 상세 패널 */}
-          {selected && (
-            <section className="rounded-xl bg-slate-900 border border-slate-800 p-5 space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
-                <div>
-                  <h3 className="text-xl font-bold text-white">{selected.name} 상세 현황</h3>
-                  <p className="text-sm text-sky-300 font-medium mt-0.5">
-                    {selected.travelText} · 설질: {selected.snowQuality}
-                  </p>
-                </div>
-                <div className="flex items-center gap-2 flex-wrap">
-                  {renderNaviButtons(selected, false)}
-                  <span className={`text-xs px-3 py-1 rounded-full border ${crowdBadgeStyle(selected.crowdLevel)}`}>
-                    내장객 상태: {selected.crowdLevel}
-                  </span>
-                  <span className={`text-xs px-3 py-1 rounded-full border ${badgeStyle(selected.statusTone)}`}>
-                    {selected.status}
-                  </span>
-                  <a
-                    href={selected.officialUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-xs px-3 py-1 rounded-full bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 transition font-medium"
-                  >
-                    공식 리프트·슬로프 현황판 ↗
-                  </a>
-                </div>
-              </div>
-
-              <div className="bg-slate-950/60 rounded-lg px-4 py-3 border border-slate-800 flex flex-wrap items-center justify-between gap-2 text-sm">
-                <div className="flex items-center gap-2">
-                  <span className="font-semibold text-white">현재 내장객 및 대기 현황:</span>
-                  <span className="text-slate-300">{selected.crowdDetail}</span>
-                </div>
-                {selected.windSpeed !== null && (
-                  <span className="text-xs text-slate-400">현재 풍속: {selected.windSpeed}m/s</span>
-                )}
-              </div>
-
-              {selected.bcRestrictionReasons && (
-                <div className="rounded-xl bg-rose-950/30 border border-rose-500/40 p-4 space-y-2">
-                  <h4 className="font-bold text-rose-300 text-sm flex items-center gap-1.5">
-                    <span>⚠️ 아사히다케 백컨트리(BC) · 투어링 스키 입장 불가 사유</span>
-                  </h4>
-                  <ul className="space-y-1.5 text-xs text-rose-100/90 list-disc pl-5">
-                    {selected.bcRestrictionReasons.map((reason, idx) => (
-                      <li key={idx}>{reason}</li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              <div className="bg-slate-950/70 rounded-xl p-4 border border-slate-800 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h4 className="font-semibold text-white flex items-center gap-2">
-                    <span>향후 7일 주간 기상 · 예상 적설 예보</span>
-                    <span className="text-xs font-normal text-slate-400">(베이스 최저/최고 · 정상 최저 기온)</span>
-                  </h4>
-                  <span className="text-xs px-2.5 py-1 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30 font-medium">
-                    7일 누적 예상 강설: +{selected.snow7DayTotal}cm
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
-                  {selected.weekly.map((day, idx) => {
-                    const info = formatShortDate(day.date, idx);
-                    const hasSnow = day.snowCm > 0;
-                    return (
-                      <div
-                        key={day.date}
-                        className={`rounded-lg p-3 border text-center space-y-1.5 ${
-                          idx === 0
-                            ? "bg-slate-900 border-sky-500/50"
-                            : hasSnow
-                            ? "bg-sky-950/25 border-sky-500/30"
-                            : "bg-slate-900/60 border-slate-800"
-                        }`}
-                      >
-                        <div className={`text-xs font-semibold ${info.isWeekend ? "text-amber-300" : "text-slate-300"}`}>
-                          {info.label}
-                        </div>
-                        <div className="text-sm font-medium text-white py-0.5">
-                          {weatherIconFromCode(day.weatherCode, day.snowCm)}
-                        </div>
-                        <div className="text-xs">
-                          <span className="text-sky-300 font-semibold">{day.minTemp}°</span>
-                          <span className="text-slate-500"> / </span>
-                          <span className="text-rose-300 font-semibold">{day.maxTemp}°</span>
-                        </div>
-                        <div className="text-[11px] text-slate-400">
-                          정상최저 {day.topMinTemp}°
-                        </div>
-                        <div
-                          className={`text-xs font-bold pt-1 border-t border-slate-800/80 ${
-                            hasSnow ? "text-sky-300" : "text-slate-500"
-                          }`}
-                        >
-                          {hasSnow ? `+${day.snowCm}cm` : "0cm"}
-                        </div>
-                        <div className="text-[11px] text-slate-500">
-                          강수확률 {day.precipProb}%
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="bg-slate-950/60 rounded-lg p-4 border border-slate-800">
-                  <h4 className="font-semibold text-white mb-2.5">곤돌라 · 리프트 · 로프웨이</h4>
-                  <ul className="space-y-2 text-sm">
-                    {selected.lifts.map((l, idx) => (
-                      <li key={idx} className="flex items-center justify-between border-b border-slate-800/70 pb-1.5 last:border-none">
-                        <span>{l.name} <span className="text-xs text-slate-400">({l.type})</span></span>
-                        <span className="text-sky-300 font-medium">{l.status}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <div className="bg-slate-950/60 rounded-lg p-4 border border-slate-800">
-                  <h4 className="font-semibold text-white mb-2.5">슬로프 · 코스 현황</h4>
-                  <ul className="space-y-2 text-sm">
-                    {selected.slopes.map((s, idx) => (
-                      <li key={idx} className="flex items-center justify-between border-b border-slate-800/70 pb-1.5 last:border-none">
-                        <span>{s.name} <span className="text-xs text-slate-400">({s.level})</span></span>
-                        <span className="text-emerald-300 font-medium">{s.status}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-            </section>
-          )}
         </div>
       );
     }
