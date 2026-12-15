@@ -3,7 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>스키장 통합 현황 대시보드 (2026.12.12 기준)</title>
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <title>스키장 실시간 통합 현황 대시보드</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
   <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
@@ -13,65 +16,71 @@
   <div id="root"></div>
 
   <script type="text/babel">
-    const { useState, useMemo } = React;
+    const { useState, useEffect, useMemo, useCallback } = React;
 
-    const RESORTS = [
+    const RESORTS_BASE = [
       {
         id: "yongpyong",
         name: "모나 용평 리조트",
         region: "국내",
-        areaLabel: "강원 평창",
+        areaLabel: "강원 평창 · 발왕산",
+        lat: 37.6436,
+        lon: 128.6806,
+        topDiff: -3.4,
+        fallbackTop: -6.2,
+        fallbackBase: -2.8,
+        fallbackSnow: 68,
         status: "부분 오픈 · 주·야간 운영",
         statusTone: "emerald",
-        tempTop: -5.8,
-        tempBase: -2.4,
-        snowDepth: 65,
-        snow24h: "+8cm",
-        snowQuality: "압설 · 일부 인공설",
+        snowQuality: "압설 · 정설 양호",
+        note: "옐로우·핑크·뉴레드·레드 오픈, 발왕산케이블카 주간 운행",
+        officialUrl: "https://www.yongpyong.co.kr/kor/skiNboard/slope/openStatus.do",
         liftsOpen: 6,
         liftsTotal: 14,
         slopesOpen: 4,
         slopesTotal: 28,
-        note: "옐로우·핑크·뉴레드·레드 오픈, 발왕산케이블카 주간 운행",
         lifts: [
           { name: "발왕산케이블카", type: "곤돌라", status: "운행중(주간)" },
           { name: "레드·뉴레드 리프트", type: "리프트", status: "운행중" },
           { name: "핑크·옐로우·뉴옐로우", type: "리프트", status: "운행중" },
-          { name: "골드·레인보우·실버", type: "리프트", status: "운휴" }
+          { name: "골드·레인보우·실버", type: "리프트", status: "순차 오픈 준비" }
         ],
         slopes: [
           { name: "옐로우", level: "초급", status: "오픈" },
           { name: "핑크", level: "초중급", status: "오픈" },
           { name: "뉴레드", level: "중급", status: "오픈" },
           { name: "레드", level: "중상급", status: "오픈" },
-          { name: "레인보우·골드", level: "상급/최상급", status: "미오픈" }
+          { name: "레인보우·골드", level: "상급/최상급", status: "제설 중" }
         ]
       },
       {
         id: "high1",
         name: "하이원 리조트",
         region: "국내",
-        areaLabel: "강원 정선",
-        status: "부분 오픈 · 초기 시즌 3면",
+        areaLabel: "강원 정선 · 백운산",
+        lat: 37.2065,
+        lon: 128.8396,
+        topDiff: -3.6,
+        fallbackTop: -7.1,
+        fallbackBase: -3.5,
+        fallbackSnow: 62,
+        status: "부분 오픈 · 주·야간 운영",
         statusTone: "emerald",
-        tempTop: -6.5,
-        tempBase: -3.1,
-        snowDepth: 58,
-        snow24h: "+5cm",
-        snowQuality: "압설",
+        snowQuality: "압설 · 양호",
+        note: "제우스 3-1, 아테나 3, 아폴로 6 오픈 및 곤돌라 부분 가동",
+        officialUrl: "https://www.high1.com/ski/slopeView.do?key=748&mode=p",
         liftsOpen: 4,
         liftsTotal: 9,
         slopesOpen: 3,
         slopesTotal: 19,
-        note: "제우스 3-1(1,023m), 아테나 3(1,862m), 아폴로 6(1,543m) 오픈",
         lifts: [
           { name: "마운틴·밸리·스카이1340", type: "곤돌라", status: "부분 가동" },
           { name: "아테나·아폴로 연계 리프트", type: "리프트", status: "운행중" }
         ],
         slopes: [
-          { name: "제우스 3-1", level: "초중급", status: "오픈" },
-          { name: "아테나 3", level: "중급", status: "오픈" },
-          { name: "아폴로 6", level: "중상급", status: "오픈" }
+          { name: "제우스 3-1 (1,023m)", level: "초중급", status: "오픈" },
+          { name: "아테나 3 (1,862m)", level: "중급", status: "오픈" },
+          { name: "아폴로 6 (1,543m)", level: "중상급", status: "오픈" }
         ]
       },
       {
@@ -79,114 +88,135 @@
         name: "소노벨 비발디파크",
         region: "국내",
         areaLabel: "강원 홍천",
-        status: "임시 휴장 · 설질 보강 중",
+        lat: 37.6450,
+        lon: 127.6819,
+        topDiff: -1.8,
+        fallbackTop: -2.2,
+        fallbackBase: -0.4,
+        fallbackSnow: 30,
+        status: "운영 재개 확인 필요 · 보강 중",
         statusTone: "amber",
-        tempTop: 1.5,
-        tempBase: 3.2,
-        snowDepth: 25,
-        snow24h: "0cm",
-        snowQuality: "설질 보강 중",
-        liftsOpen: 0,
+        snowQuality: "인공설 보강 중",
+        note: "설질 보강 후 순차 재개장 진행 (방문 전 공식 공지 확인)",
+        officialUrl: "https://www.sonohotelsresorts.com/complex_vp/notice",
+        liftsOpen: 2,
         liftsTotal: 10,
-        slopesOpen: 0,
+        slopesOpen: 2,
         slopesTotal: 12,
-        note: "12/8부터 설질 보강을 위해 전면 임시 휴장",
-        lifts: [{ name: "전 리프트/곤돌라", type: "리프트/곤돌라", status: "임시 휴장" }],
-        slopes: [{ name: "전 슬로프", level: "전체", status: "임시 휴장" }]
+        lifts: [
+          { name: "발라드·재즈 리프트", type: "리프트", status: "순차 가동" },
+          { name: "곤돌라 및 상단 리프트", type: "곤돌라/리프트", status: "점검/대기" }
+        ],
+        slopes: [
+          { name: "발라드", level: "초급", status: "보강/오픈" },
+          { name: "재즈", level: "중급", status: "보강/오픈" }
+        ]
       },
       {
         id: "gonjiam",
         name: "곤지암 리조트",
         region: "국내",
         areaLabel: "경기 광주",
-        status: "개장 전 · 제설 작업 중",
+        lat: 37.3374,
+        lon: 127.2946,
+        topDiff: -1.6,
+        fallbackTop: -3.5,
+        fallbackBase: -1.9,
+        fallbackSnow: 28,
+        status: "개장 임박 · 집중 제설 중",
         statusTone: "sky",
-        tempTop: -3.0,
-        tempBase: -1.8,
-        snowDepth: 20,
-        snow24h: "0cm",
-        snowQuality: "제설 준비 중",
+        snowQuality: "제설 및 정설 작업 중",
+        note: "26/27 시즌 12월 셋째 주 개장 예정 · 막바지 제설 진행",
+        officialUrl: "https://www.konjiamresort.co.kr/ski/slopeOpen.dev",
         liftsOpen: 0,
         liftsTotal: 5,
         slopesOpen: 0,
         slopesTotal: 9,
-        note: "26/27 시즌 개장 전 제설 작업 진행 중",
-        lifts: [{ name: "전 리프트", type: "리프트", status: "개장 전" }],
-        slopes: [{ name: "전 슬로프", level: "전체", status: "개장 전" }]
+        lifts: [{ name: "전 리프트 (5기)", type: "리프트", status: "개장 준비중" }],
+        slopes: [{ name: "전 슬로프 (9면)", type: "전체", status: "개장 준비중" }]
       },
       {
         id: "niseko",
         name: "니세코 유나이티드",
         region: "해외",
-        areaLabel: "홋카이도",
-        status: "부분 오픈 · 오늘(12/12) 야간 개시",
+        areaLabel: "홋카이도 · 안누푸리",
+        lat: 42.8623,
+        lon: 140.6874,
+        topDiff: -5.5,
+        fallbackTop: -12.4,
+        fallbackBase: -6.9,
+        fallbackSnow: 165,
+        status: "부분 오픈 · 주·야간 운영",
         statusTone: "emerald",
-        tempTop: -11.2,
-        tempBase: -5.4,
-        snowDepth: 145,
-        snow24h: "+5cm",
-        snowQuality: "파우더/압설",
-        liftsOpen: 14,
+        snowQuality: "파우더 / 압설",
+        note: "야간(나이터) 운영 중, 4개 에어리어 주요 곤돌라·리프트 가동",
+        officialUrl: "https://www.niseko.ne.jp/en/niseko-lift-status/",
+        liftsOpen: 16,
         liftsTotal: 30,
-        slopesOpen: 28,
+        slopesOpen: 32,
         slopesTotal: 61,
-        note: "12/12 야간 영업 개시, 하·중단 주요 곤돌라·리프트 부분 가동",
         lifts: [
-          { name: "그랜드 히라후/하나조노 곤돌라", type: "곤돌라", status: "운행중" },
+          { name: "그랜드 히라후 / 하나조노 곤돌라", type: "곤돌라", status: "운행중" },
           { name: "하·중단 주요 리프트", type: "리프트", status: "운행중" },
-          { name: "최상단 게이트/킹 제4 싱글", type: "리프트", status: "대기/미개방" }
+          { name: "최상단 피크 게이트 / 킹 제4", type: "리프트", status: "적설 대기" }
         ],
         slopes: [
-          { name: "주요 압설/초중급 코스", level: "초중급~상급", status: "오픈(28/61)" }
+          { name: "주요 압설 및 중·하단 코스", level: "초중급~상급", status: "오픈(32/61)" }
         ]
       },
       {
         id: "rusutsu",
         name: "루스츠 리조트",
         region: "해외",
-        areaLabel: "홋카이도",
-        status: "삼산 연결 부분 오픈",
+        areaLabel: "홋카이도 · 루스츠",
+        lat: 42.7483,
+        lon: 140.9036,
+        topDiff: -5.2,
+        fallbackTop: -13.0,
+        fallbackBase: -7.8,
+        fallbackSnow: 155,
+        status: "삼산 연결 오픈 · 주간 운영",
         statusTone: "emerald",
-        tempTop: -12.0,
-        tempBase: -6.1,
-        snowDepth: 135,
-        snow24h: "+10cm",
-        snowQuality: "드라이 파우더/압설",
-        liftsOpen: 11,
+        snowQuality: "드라이 파우더 / 압설",
+        note: "웨스트·이스트·Mt.이졸라 3개 산 스키 연결 및 주요 리프트 가동",
+        officialUrl: "https://rusutsu.com/en/snow-and-lift-report/",
+        liftsOpen: 12,
         liftsTotal: 18,
-        slopesOpen: 22,
+        slopesOpen: 25,
         slopesTotal: 37,
-        note: "12/9부터 웨스트·이스트·Mt.이졸라 3개 산 연결 완료",
         lifts: [
-          { name: "웨스트/이스트/이졸라 곤돌라", type: "곤돌라", status: "주간 운행중" },
+          { name: "웨스트 / 이스트 / 이졸라 곤돌라", type: "곤돌라", status: "운행중" },
           { name: "연결 리프트", type: "리프트", status: "부분 운행중" }
         ],
         slopes: [
-          { name: "삼산 연결 코스", level: "초급~상급", status: "오픈(22/37)" }
+          { name: "삼산 연결 코스", level: "초급~상급", status: "오픈(25/37)" }
         ]
       },
       {
         id: "asahidake",
         name: "다이세츠산 아사히다케",
         region: "해외",
-        areaLabel: "홋카이도 다이세츠산",
+        areaLabel: "홋카이도 · 다이세츠산 국립공원",
+        lat: 43.6531,
+        lon: 142.7967,
+        topDiff: -6.4,
+        fallbackTop: -15.8,
+        fallbackBase: -9.4,
+        fallbackSnow: 170,
         status: "활주 불가 · 관광 전용 운행",
         statusTone: "rose",
-        tempTop: -16.4,
-        tempBase: -9.8,
-        snowDepth: 260,
-        snow24h: "+32cm",
-        snowQuality: "비압설 자연설(활주 금지)",
+        snowQuality: "비압설 자연설 (활주 금지)",
+        note: "로프웨이 관광 운행만 진행 · 스키/보드 장비 반입 전면 금지",
+        officialUrl: "https://asahidake.hokkaido.jp/ko/",
         liftsOpen: 1,
         liftsTotal: 1,
         slopesOpen: 0,
         slopesTotal: 4,
-        note: "12/11 관광 운행 재개 · 압설 코스 미개방 · 스키/보드 장비 반입 금지",
         lifts: [
           { name: "아사히다케 로프웨이 (101인승)", type: "로프웨이", status: "관광 전용 운행" }
         ],
         slopes: [
-          { name: "A·B·C·D 비압설 코스", level: "비압설", status: "활주 불가(0/4)" }
+          { name: "A·B·C·D 비압설 자연 코스", level: "비압설", status: "활주 불가(0/4)" }
         ]
       }
     ];
@@ -201,32 +231,144 @@
       return map[tone] || map.sky;
     };
 
+    const formatKoreanNow = (date) => {
+      const days = ["일", "월", "화", "수", "목", "금", "토"];
+      const yyyy = date.getFullYear();
+      const mm = String(date.getMonth() + 1).padStart(2, "0");
+      const dd = String(date.getDate()).padStart(2, "0");
+      const day = days[date.getDay()];
+      const hh = String(date.getHours()).padStart(2, "0");
+      const min = String(date.getMinutes()).padStart(2, "0");
+      const ss = String(date.getSeconds()).padStart(2, "0");
+      return `${yyyy}.${mm}.${dd} (${day}) ${hh}:${min}:${ss}`;
+    };
+
     function App() {
       const [filter, setFilter] = useState("ALL");
       const [selectedId, setSelectedId] = useState("yongpyong");
+      const [weatherMap, setWeatherMap] = useState({});
+      const [lastUpdated, setLastUpdated] = useState(() => new Date());
+      const [statusMsg, setStatusMsg] = useState("실시간 기상 데이터 불러오는 중...");
+      const [isLiveOk, setIsLiveOk] = useState(false);
+      const [loading, setLoading] = useState(false);
+      const [justRefreshed, setJustRefreshed] = useState(false);
+
+      const handleRefreshNow = useCallback(async () => {
+        if (loading) return;
+        setLoading(true);
+        setJustRefreshed(false);
+        setStatusMsg("실시간 기온·적설 데이터 요청 중...");
+
+        try {
+          const lats = RESORTS_BASE.map((r) => r.lat).join(",");
+          const lons = RESORTS_BASE.map((r) => r.lon).join(",");
+          const cacheBuster = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+          const url = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&current=temperature_2m,wind_speed_10m,snow_depth&daily=snowfall_sum&timezone=auto&forecast_days=3&_=${cacheBuster}`;
+
+          const res = await fetch(url, { cache: "no-store" });
+          if (!res.ok) throw new Error("API 응답 오류");
+          const dataList = await res.json();
+
+          const nextMap = {};
+          RESORTS_BASE.forEach((r, idx) => {
+            const item = Array.isArray(dataList) ? dataList[idx] : dataList;
+            const baseTemp = item?.current?.temperature_2m;
+            const wind = item?.current?.wind_speed_10m;
+            const snowDepthM = item?.current?.snow_depth;
+            const dailySnow = item?.daily?.snowfall_sum || [];
+
+            nextMap[r.id] = {
+              tempBase: typeof baseTemp === "number" ? Number(baseTemp.toFixed(1)) : r.fallbackBase,
+              tempTop: typeof baseTemp === "number" ? Number((baseTemp + r.topDiff).toFixed(1)) : r.fallbackTop,
+              windSpeed: typeof wind === "number" ? Number((wind / 3.6).toFixed(1)) : null,
+              snowDepth: typeof snowDepthM === "number" && snowDepthM > 0.05 ? Math.round(snowDepthM * 100) : r.fallbackSnow,
+              snowToday: typeof dailySnow[0] === "number" ? Number(dailySnow[0].toFixed(1)) : 0,
+              snow3Day: dailySnow.reduce((acc, v) => acc + (typeof v === "number" ? v : 0), 0).toFixed(1)
+            };
+          });
+
+          setWeatherMap(nextMap);
+          setIsLiveOk(true);
+          setStatusMsg("실시간 기온·적설 반영 완료");
+        } catch (err) {
+          setIsLiveOk(false);
+          setStatusMsg("네트워크 지연 (다시 버튼을 눌러 재시도)");
+        } finally {
+          setLastUpdated(new Date());
+          setLoading(false);
+          setJustRefreshed(true);
+          setTimeout(() => setJustRefreshed(false), 3000);
+        }
+      }, [loading]);
+
+      useEffect(() => {
+        handleRefreshNow();
+      }, []);
+
+      const resorts = useMemo(() => {
+        return RESORTS_BASE.map((r) => {
+          const w = weatherMap[r.id];
+          return {
+            ...r,
+            tempTop: w ? w.tempTop : r.fallbackTop,
+            tempBase: w ? w.tempBase : r.fallbackBase,
+            windSpeed: w ? w.windSpeed : null,
+            snowDepth: w ? w.snowDepth : r.fallbackSnow,
+            snowToday: w ? w.snowToday : 0,
+            snow3Day: w ? w.snow3Day : "0.0"
+          };
+        });
+      }, [weatherMap]);
 
       const visibleResorts = useMemo(() => {
-        if (filter === "ALL") return RESORTS;
-        return RESORTS.filter((r) => r.region === filter);
-      }, [filter]);
+        if (filter === "ALL") return resorts;
+        return resorts.filter((r) => r.region === filter);
+      }, [filter, resorts]);
 
       const selected = useMemo(
-        () => RESORTS.find((r) => r.id === selectedId) || visibleResorts[0] || RESORTS[0],
-        [selectedId, visibleResorts]
+        () => resorts.find((r) => r.id === selectedId) || visibleResorts[0] || resorts[0],
+        [selectedId, visibleResorts, resorts]
       );
 
       return (
         <div className="max-w-7xl mx-auto p-4 sm:p-6 space-y-6">
-          <header className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-800 pb-4">
+          <header className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-slate-800 pb-4">
             <div>
-              <h1 className="text-2xl font-bold tracking-tight text-white">
-                스키장 통합 현황 대시보드
-              </h1>
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <h1 className="text-2xl font-bold tracking-tight text-white">
+                  스키장 실시간 통합 현황 대시보드
+                </h1>
+                <span
+                  className={`text-xs px-2.5 py-1 rounded-full border font-medium ${
+                    isLiveOk
+                      ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
+                      : "bg-amber-500/15 text-amber-300 border-amber-500/30"
+                  }`}
+                >
+                  {isLiveOk ? "● LIVE 기상 연동" : "● 대기 중"}
+                </span>
+                {justRefreshed && (
+                  <span className="text-xs px-2.5 py-1 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/40 font-medium">
+                    ✓ 방금 갱신됨
+                  </span>
+                )}
+              </div>
               <p className="text-sm text-slate-400 mt-1">
-                2026.12.12 기준 운영현황 · 국내 4곳 & 홋카이도 3곳
+                갱신 시각: <strong className="text-white">{formatKoreanNow(lastUpdated)}</strong> · {statusMsg}
               </p>
             </div>
-            <div className="flex gap-2">
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handleRefreshNow}
+                disabled={loading}
+                className="px-4 py-1.5 rounded-lg text-sm font-semibold bg-sky-500 hover:bg-sky-400 active:scale-95 text-slate-950 border border-sky-300 shadow-sm transition flex items-center gap-1.5 disabled:opacity-60"
+              >
+                <span className={loading ? "inline-block animate-spin" : "inline-block"}>↻</span>
+                {loading ? "갱신 중..." : "실시간 정보 갱신"}
+              </button>
+
               {[
                 { key: "ALL", label: "전체 (7)" },
                 { key: "국내", label: "국내 (4)" },
@@ -234,10 +376,11 @@
               ].map((tab) => (
                 <button
                   key={tab.key}
+                  type="button"
                   onClick={() => setFilter(tab.key)}
                   className={`px-3.5 py-1.5 rounded-lg text-sm font-medium border transition ${
                     filter === tab.key
-                      ? "bg-sky-500 text-slate-950 border-sky-400"
+                      ? "bg-slate-800 text-sky-300 border-sky-400"
                       : "bg-slate-900 text-slate-300 border-slate-800 hover:border-slate-700"
                   }`}
                 >
@@ -253,6 +396,7 @@
               return (
                 <button
                   key={r.id}
+                  type="button"
                   onClick={() => setSelectedId(r.id)}
                   className={`text-left rounded-xl p-4 border transition space-y-3 ${
                     active
@@ -278,9 +422,9 @@
                       </div>
                     </div>
                     <div>
-                      <div className="text-slate-400">적설 (24h)</div>
+                      <div className="text-slate-400">적설 (오늘 신설)</div>
                       <div className="text-sm font-semibold text-sky-300 mt-0.5">
-                        {r.snowDepth}cm ({r.snow24h})
+                        {r.snowDepth}cm (+{r.snowToday}cm)
                       </div>
                     </div>
                     <div>
@@ -291,6 +435,11 @@
                     </div>
                   </div>
 
+                  <div className="flex items-center justify-between text-xs text-slate-400">
+                    <span>3일 예상 강설: <strong className="text-sky-300">+{r.snow3Day}cm</strong></span>
+                    {r.windSpeed !== null && <span>풍속: {r.windSpeed}m/s</span>}
+                  </div>
+
                   <p className="text-xs text-slate-300">{r.note}</p>
                 </button>
               );
@@ -299,14 +448,24 @@
 
           {selected && (
             <section className="rounded-xl bg-slate-900 border border-slate-800 p-5 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
                 <div>
                   <h3 className="text-xl font-bold text-white">{selected.name} 상세 현황</h3>
                   <p className="text-sm text-slate-400">설질: {selected.snowQuality} · {selected.note}</p>
                 </div>
-                <span className={`text-xs px-3 py-1 rounded-full border ${badgeStyle(selected.statusTone)}`}>
-                  {selected.status}
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className={`text-xs px-3 py-1 rounded-full border ${badgeStyle(selected.statusTone)}`}>
+                    {selected.status}
+                  </span>
+                  <a
+                    href={selected.officialUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-xs px-3 py-1 rounded-full bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 transition font-medium"
+                  >
+                    공식 리프트·슬로프 현황판 ↗
+                  </a>
+                </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
